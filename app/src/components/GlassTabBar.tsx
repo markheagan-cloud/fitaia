@@ -9,7 +9,7 @@ import { useGame } from '@/store/useGame';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Press } from './Press';
 import { Txt } from './Txt';
-import { HomeIcon, PulseIcon, ScanIcon, ShopIcon, PersoIcon } from './Icons';
+import { HomeIcon, PulseIcon, ScanIcon, ShopIcon, PersoIcon, PeopleIcon } from './Icons';
 
 /** Props structurelles : compatibles avec le tabBar d'expo-router ET de @react-navigation (types divergents). */
 export type GlassTabBarProps = {
@@ -21,15 +21,26 @@ export type GlassTabBarProps = {
 export const NAV_H = 66;
 export const NAV_BOTTOM = 22;
 
+/** Hauteur occupée par la barre d'onglets flottante (marge basse comprise) : à réserver sous un pied d'écran fixe. */
+export function useTabBarSpace(): number {
+  const insets = useSafeAreaInsets();
+  return Math.max(NAV_BOTTOM, insets.bottom + 6) + NAV_H;
+}
+
+/** Écrans du groupe d'onglets accessibles sans place dans la barre (depuis « Moi »). */
+const HIDDEN = new Set(['boutique']);
+
 const ICONS: Record<string, (p: { color: string }) => React.ReactElement> = {
   index: ({ color }) => <HomeIcon color={color} />,
   defis: ({ color }) => <PulseIcon color={color} />,
   boutique: ({ color }) => <ShopIcon color={color} />,
+  communaute: ({ color }) => <PeopleIcon color={color} />,
   perso: ({ color }) => <PersoIcon color={color} />,
 };
 
 /**
- * <nav> flottante de la maquette : verre dépoli, 4 onglets + bouton Scanner central.
+ * <nav> flottante de la maquette : verre dépoli, 4 onglets + bouton Scanner central (Nutrition).
+ * Un onglet masqué (href: null, ex. Boutique) n'apparaît pas dans la barre.
  * Blur natif iOS ; Android ≥ 12 via expo-blur (dimezis) ; sinon fond opaque.
  */
 export function GlassTabBar({ state, descriptors, navigation }: GlassTabBarProps) {
@@ -42,7 +53,9 @@ export function GlassTabBar({ state, descriptors, navigation }: GlassTabBarProps
   const inner = (
     <View style={styles.row}>
       {state.routes.map((route, i) => {
-        const focused = state.index === i;
+        if (HIDDEN.has(route.name)) return null;
+        // un écran masqué (Boutique) allume l'onglet qui y mène : « Moi »
+        const focused = state.index === i || (route.name === 'perso' && HIDDEN.has(state.routes[state.index]?.name ?? ''));
         const label = descriptors[route.key]?.options.title ?? route.name;
         if (route.name === 'scanner') {
           return (

@@ -111,7 +111,6 @@ function Root() {
         <Stack.Screen name="rappels" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="apprendre/index" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="apprendre/[id]" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
-        <Stack.Screen name="communaute/index" />
         <Stack.Screen name="communaute/fitmatch" />
         <Stack.Screen name="communaute/messages" />
         <Stack.Screen name="communaute/confidentialite" />

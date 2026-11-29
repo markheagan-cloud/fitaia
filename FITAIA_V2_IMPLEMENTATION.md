@@ -128,6 +128,17 @@ Non fait (module 03, plus tard) : import de recette depuis un lien ou une photo,
 Décisions laissées au lot économie (6) : faut-il donner des Fitcoins aux missions du jour (`daily_goal`, 10 Fitcoins, changerait le maximum de 60 à 70 par jour et le rythme de la boutique) ? Pour l'instant les missions ne donnent ni PF ni Fitcoins.
 Non fait (lot 3b, demande l'iPhone) : nouveaux exercices caméra (fentes, squats sautés, jumping jacks…) dans le module natif de détection, éléments d'avatar 2D (badges, cadres) liés au Parcours.
 
+## Lot 4a — Communauté en onglet principal, 5 onglets du cahier (branche `fitaia-2-0/lot-4a-onglets`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 00 | **Barre du bas = 5 entrées du cahier** : Aujourd'hui, Entraînement, Nutrition (bouton Scanner central), Communauté, Moi | Fait, navigateur | `app/(tabs)/_layout.tsx`, `GlassTabBar.tsx`, `Icons.tsx` (`PeopleIcon`) | Playwright : les 4 onglets + le bouton central répondent | Chemins inchangés (`/defis`, `/scanner`, `/perso`) : aucun lien existant ne casse |
+| 11 | **Communauté = onglet** (décision du 27/11) : adhésion puis accueil dans l'onglet, sans bouton retour ; pied « Commencer / Rejoindre » posé au-dessus de la barre | Fait, navigateur | `app/communaute/index.tsx` → `app/(tabs)/communaute.tsx`, `Join.tsx` | Playwright : adhésion complète, forums ouverts puis retour à l'onglet, membre gardé après rechargement | Garde mineurs inchangée (chemin `/communaute`) |
+| 14 | **Boutique sans onglet** : accessible depuis « Moi » (bouton Boutique) ; l'onglet Moi reste allumé dans la boutique | Fait, navigateur | `perso.tsx`, `GlassTabBar.tsx` (`HIDDEN`) | Playwright | |
+| 00 | Titres d'écran : « Entraînement · Défis caméra et séances », « Nutrition · Scanner, journal et repas », « Moi » | Fait | `src/data/content.ts` | tsc, 47 suites | |
+
+Décision de Mark attendue (carte posée le 29/11) : garder ce rangement ou revenir aux onglets d'avant. Le changement est réversible (un seul PR).
+Suite (lot 4b) : ligue de la semaine et fil en direct dans l'onglet Communauté (travail du 27/11 jamais fusionné, à refaire sur la base actuelle).
 ## Lot 5a — Générateur de programme (branche `fitaia-2-0/lot-5a-generateur`)
 
 | Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |

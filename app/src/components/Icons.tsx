@@ -65,6 +65,16 @@ export function PersoIcon({ size = 22, color = '#000' }: P) {
   );
 }
 
+export function PeopleIcon({ size = 22, color = '#000' }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round">
+      <Circle cx={9} cy={8} r={3.3} />
+      <Path d="M2.8 19.5c.8-3.6 3.4-5.6 6.2-5.6s5.4 2 6.2 5.6" />
+      <Path d="M15.6 4.9a3.2 3.2 0 0 1 0 6.2M17.6 14.3c1.9.6 3.2 2.4 3.7 5.2" />
+    </Svg>
+  );
+}
+
 export function CloseIcon({ size = 16, color = '#000' }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round">
