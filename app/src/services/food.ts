@@ -11,7 +11,7 @@ export type Food = {
   id: string;
   name: string;
   brand?: string;
-  per100: { kcal: number; p: number; g: number; l: number };
+  per100: { kcal: number; p: number; g: number; l: number; fib?: number };
   serving?: number; // g
   image?: string;
   nutriscore?: string;
@@ -49,7 +49,7 @@ function fromOff(p: OffProduct): Food | null {
     id: 'off:' + (p.code ?? name),
     name,
     brand: p.brands?.split(',')[0]?.trim() || undefined,
-    per100: { kcal: Math.round(kcal), p: +num(n.proteins_100g).toFixed(1), g: +num(n.carbohydrates_100g).toFixed(1), l: +num(n.fat_100g).toFixed(1) },
+    per100: { kcal: Math.round(kcal), p: +num(n.proteins_100g).toFixed(1), g: +num(n.carbohydrates_100g).toFixed(1), l: +num(n.fat_100g).toFixed(1), ...(n.fiber_100g != null && n.fiber_100g !== '' ? { fib: +num(n.fiber_100g).toFixed(1) } : {}) },
     serving: serving > 0 && serving < 2000 ? Math.round(serving) : undefined,
     image: p.image_small_url,
     nutriscore: p.nutriscore_grade && /^[a-e]$/.test(p.nutriscore_grade) ? p.nutriscore_grade : undefined,
@@ -117,6 +117,7 @@ export function toMeal(food: Food, grams: number): Meal {
     score: mealScore(kcal, p, g, l),
     items: [food.name + ', ' + Math.round(grams) + ' g'],
     origin: food.source === 'off' ? 'openfoodfacts' : 'average',
+    ...(food.per100.fib != null ? { fib: Math.round(food.per100.fib * k) } : {}),
   };
 }
 

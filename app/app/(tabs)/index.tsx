@@ -19,7 +19,8 @@ import { FillBar, ProgressRing } from '@/ui/kit';
 import { useCountUp } from '@/fx/AnimatedNumber';
 import { Bar } from '@/fx/Bar';
 import { HeroAvatar } from '@/avatar/HeroAvatar';
-import { RULES } from '@/store/economy';
+import { goalsOf } from '@/nutrition/journal';
+import { useNutrition } from '@/store/useNutrition';
 import { Screen, Card } from '@/components/Screen';
 import { Press } from '@/components/Press';
 import { Txt, Display } from '@/components/Txt';
@@ -41,6 +42,8 @@ export default function Home() {
   const { width } = useWindowDimensions();
   const W = Math.max(0, width - 32);
   const cal = useCalories();
+  const customGoals = useNutrition((x) => x.goals);
+  const macroGoals = React.useMemo(() => goalsOf(0, customGoals), [customGoals]);
   const skin = useEquippedSkin();
   const { pushDone, openCoach } = useGame();
   const body = useBody();
@@ -66,9 +69,9 @@ export default function Home() {
       : 'Chaque défi réussi ajoute des calories à ton budget du jour.';
 
   const macros = [
-    { label: 'Protéines', val: cal.p + ' g', pct: Math.min(1, cal.p / RULES.proteinGoal) },
-    { label: 'Glucides', val: cal.g + ' g', pct: Math.min(1, cal.g / RULES.carbsGoal) },
-    { label: 'Lipides', val: cal.l + ' g', pct: Math.min(1, cal.l / RULES.fatGoal) },
+    { label: 'Protéines', val: cal.p + ' g', pct: Math.min(1, cal.p / macroGoals.p) },
+    { label: 'Glucides', val: cal.g + ' g', pct: Math.min(1, cal.g / macroGoals.g) },
+    { label: 'Lipides', val: cal.l + ' g', pct: Math.min(1, cal.l / macroGoals.l) },
   ];
 
   // Prochaine action utile, selon ce qui est déjà fait aujourd'hui et l'heure

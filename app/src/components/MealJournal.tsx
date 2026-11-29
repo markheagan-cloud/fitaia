@@ -12,7 +12,7 @@ import { Txt } from './Txt';
 const EMPTY: MealEntry[] = [];
 
 /** Journal du jour : chaque repas, d'où viennent ses valeurs, et de quoi le corriger ou le retirer. */
-export function MealJournal({ onEdit }: { onEdit: (m: MealEntry) => void }) {
+export function MealJournal({ onEdit, onOpen }: { onEdit: (m: MealEntry) => void; onOpen?: () => void }) {
   const t = useTheme();
   const today = useGame((s) => s.meals[dayKey()] ?? EMPTY);
   const removeMeal = useGame((s) => s.removeMeal);
@@ -25,6 +25,11 @@ export function MealJournal({ onEdit }: { onEdit: (m: MealEntry) => void }) {
         <Txt size={14} weight="bold">Journal du jour</Txt>
         <Txt size={12} num color={t.ink2}>{today.length ? fmt(today.reduce((a, m) => a + m.kcal, 0)) + ' kcal' : ''}</Txt>
       </View>
+      {onOpen ? (
+        <Press haptic="light" accessibilityLabel="Ouvrir tout le journal : autres jours, moyennes, objectifs, export" onPress={onOpen} style={[styles.open, { borderColor: t.line }]}>
+          <Txt size={13} weight="semibold">Tout le journal · jours passés, moyennes, export ›</Txt>
+        </Press>
+      ) : null}
       {today.length === 0 ? (
         <Txt size={13} color={t.ink2}>Aucun repas pour l’instant. Scanne un code-barres, cherche un aliment ou écris ton repas.</Txt>
       ) : (
@@ -82,5 +87,6 @@ export function MealJournal({ onEdit }: { onEdit: (m: MealEntry) => void }) {
 const styles = StyleSheet.create({
   row: { gap: 8, paddingVertical: 10 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
+  open: { height: 40, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   small: { height: 34, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

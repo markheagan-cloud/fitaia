@@ -55,9 +55,10 @@ export const SKINS: Skin[] = [
  * Open Food Facts, moyenne d'un aliment courant (estimation), ou saisie manuelle.
  */
 export type MealOrigin = 'openfoodfacts' | 'average' | 'manual' | 'photo';
-export type Meal = { name: string; kcal: number; p: number; g: number; l: number; score: number; items: string[]; origin?: MealOrigin };
-/** Repas enregistré au journal du jour (modifiable et supprimable). */
-export type MealEntry = Meal & { id: string; at: number };
+/** `fib` : fibres en grammes, absentes quand la source ne les donne pas (jamais comptées comme 0). */
+export type Meal = { name: string; kcal: number; p: number; g: number; l: number; score: number; items: string[]; origin?: MealOrigin; fib?: number };
+/** Repas enregistré au journal (modifiable et supprimable). `slot` : moment choisi, sinon déduit de l'heure. */
+export type MealEntry = Meal & { id: string; at: number; slot?: 'petit-dej' | 'dejeuner' | 'diner' | 'collation' };
 
 export const ORIGIN_LABEL: Record<MealOrigin, string> = {
   openfoodfacts: 'Valeurs de l’emballage (Open Food Facts)',
