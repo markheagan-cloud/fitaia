@@ -112,3 +112,18 @@ Non fait dans ce lot (lot 2c) : planificateur de repas 7 jours, liste de courses
 | 03 | Frigo pris en compte (« Déjà dans ton frigo »), articles libres en plus, cases à cocher gardées, **partage en texte** | Fait, navigateur | `shoppingText` | 2 vérifications + Playwright (gardé après rechargement) | Partage iOS non testé sur iPhone |
 
 Non fait (module 03, plus tard) : import de recette depuis un lien ou une photo, collations dans le planning (proposées dans la liste mais pas de 4e case), prix estimés des courses (aucune source de prix fiable et gratuite).
+
+## Lot 3a — Mes progrès et points des séances (branche `fitaia-2/lot-3-progression`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 13 | **Parcours FITAIA visible** : étape, Points FITAIA, PF de la semaine, prochains paliers et récompenses (le moteur existait mais aucun écran ne l'affichait) | Fait, navigateur | `app/progres.tsx` (réutilise `buildParcours`) | Playwright | |
+| 13 | **Séance de salle terminée = +15 PF** (action `activity_logged`, 30 PF max par jour côté serveur), seulement si au moins 2 séries réelles et 5 minutes : pas de points pour une séance vide | Fait, navigateur | `src/progress/lab.ts`, `seance.tsx` | 6 vérifications + Playwright (35 min → +15 PF ; 3 min → rien) | Aucun Fitcoin ajouté : l'économie (60 par jour max) ne change pas |
+| 10 | **Régularité 12 semaines** (repas, séance, défi), suite en cours et meilleure suite | Fait, navigateur | `activeDays`, `activityGrid`, `activeStreaks` | 8 vérifications | |
+| 10 | **Ce mois-ci face au mois dernier à date égale** (jours actifs, séances, repas, défis) | Fait, navigateur | `monthCompare` | 4 vérifications | |
+| 10 | **Poids 90 jours** : pesées + moyenne sur 7 jours, phrase neutre (« en baisse / en hausse / stable ») | Fait, navigateur | `weightSeries`, `weightLine` | 5 vérifications | |
+| 10 | Séances 8 semaines, nutrition 7 jours face aux objectifs, sommeil et eau moyens | Fait, navigateur | `progres.tsx` | Playwright | Entrées : accueil (« Voir mes progrès ») et Mon perso |
+| 01 | Conseil du jour : utilise l'objectif de protéines réglé (et non 140 g fixe) | Fait | `TodayModules.tsx` | tsc | |
+
+Décisions laissées au lot économie (6) : faut-il donner des Fitcoins aux missions du jour (`daily_goal`, 10 Fitcoins, changerait le maximum de 60 à 70 par jour et le rythme de la boutique) ? Pour l'instant les missions ne donnent ni PF ni Fitcoins.
+Non fait (lot 3b, demande l'iPhone) : nouveaux exercices caméra (fentes, squats sautés, jumping jacks…) dans le module natif de détection, éléments d'avatar 2D (badges, cadres) liés au Parcours.

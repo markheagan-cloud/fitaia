@@ -19,6 +19,8 @@ import { dayKey } from '@/store/economy';
 import { useGame } from '@/store/useGame';
 import { useTraining, allRoutinesOf } from '@/store/useTraining';
 import { useDaily, waterTotal } from '@/store/useDaily';
+import { useNutrition } from '@/store/useNutrition';
+import { goalsOf } from '@/nutrition/journal';
 import { currentWeight } from '@/store/profile';
 import { MUSCLES, type Muscle } from '@/training/exercises';
 import { counts, type Session } from '@/training/stats';
@@ -51,6 +53,7 @@ export function useToday() {
   const profile = useGame((s) => s.profile);
   const weights = useGame((s) => s.weights);
   const cal = { p: useGame((s) => s.p) };
+  const proteinGoal = goalsOf(0, useNutrition((s) => s.goals)).p;
   const sessions = useTraining((s) => s.sessions);
   const routinesMine = useTraining((s) => s.routines);
   const water = useDaily((s) => s.water);
@@ -93,11 +96,11 @@ export function useToday() {
       sleepByDay: Object.fromEntries(Object.entries(sleep).map(([d, s]) => [d, s.minutes])),
       activeDays,
     });
-    const tip = tipOfDay({ state, proteinLeft: Math.max(0, 140 - cal.p), waterLeft: Math.max(0, waterGoal - waterMl), sleepMin: night?.minutes ?? null });
+    const tip = tipOfDay({ state, proteinLeft: Math.max(0, proteinGoal - cal.p), waterLeft: Math.max(0, waterGoal - waterMl), sleepMin: night?.minutes ?? null });
     return { key, state, restDay, trainedToday, waterGoal, waterMl, night, check, rec, pick, mission, week, tip };
     // minute : l'état « moment de la journée » se recalcule au fil de l'heure
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, minute, meals, history, pushDone, profile, weights, sessions, routinesMine, water, waterGoalCustom, sleep, checkins, restDays, cal.p]);
+  }, [key, minute, meals, history, pushDone, profile, weights, sessions, routinesMine, water, waterGoalCustom, sleep, checkins, restDays, cal.p, proteinGoal]);
 }
 
 type Today = ReturnType<typeof useToday>;
@@ -362,6 +365,7 @@ export function RecoveryCard({ d }: { d: Today }) {
 /** Semaine en cours : seulement des moyennes sur les jours renseignés. */
 export function WeekCard({ d }: { d: Today }) {
   const t = useTheme();
+  const router = useRouter();
   const w = d.week;
   const cells: [string, string][] = [
     ['Jours actifs', String(w.activeDays)],
@@ -382,6 +386,7 @@ export function WeekCard({ d }: { d: Today }) {
           </View>
         ))}
       </View>
+      <FitButton small kind="secondary" label="Voir mes progrès" accessibilityLabel="Voir mes progrès : Parcours, régularité, poids, séances" onPress={() => router.push('/progres')} />
     </Card>
   );
 }
