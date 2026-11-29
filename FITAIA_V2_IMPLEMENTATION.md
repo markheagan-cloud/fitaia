@@ -138,3 +138,11 @@ Non fait (lot 3b, demande l'iPhone) : nouveaux exercices caméra (fentes, squats
 
 Mentions : « repères généraux, pas un avis médical » ; perte de poids : rappel que l'alimentation et la régularité comptent le plus, sans injonction.
 Non fait (module 06) : cycles et semaine allégée automatiques, adaptation du programme selon les séances réellement faites.
+## Lot 5b — Bilan de la semaine (branche `fitaia-2-0/lot-5b-bilan`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 10/15 | **Bilan de la semaine** (depuis Mes progrès) : jours actifs, séances (minutes), repas notés, défis, comparés à la semaine d'avant à date égale ; navigation sur 12 semaines | Fait, navigateur | `src/progress/report.ts`, `app/bilan.tsx` | 18 vérifications + Playwright (2 séances réelles → « 2 séances, 2 de plus que la semaine d'avant ») | |
+| 10/15 | Nutrition moyenne sur les jours notés (% des repères), poids moyen face à la semaine d'avant (phrase neutre), sommeil et eau (moyenne seulement à partir de 2 jours) | Fait | idem | idem | « Pas assez de données » plutôt qu'un chiffre faux |
+| 15 | **Point fort** et **au plus 2 pistes** concrètes (journal, protéines, séance courte, sommeil, eau), règles locales | Fait | `weeklyReport` | idem | Aucune injonction à maigrir |
+| 10 | **Partager** le bilan en texte : actions seulement, jamais le poids | Fait, navigateur (copie) | `reportText` | 1 vérification | Partage iOS non testé sur iPhone |

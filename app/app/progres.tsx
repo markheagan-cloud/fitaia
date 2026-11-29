@@ -148,6 +148,7 @@ export default function Progres() {
             <Txt size={13} color="#B9BDC6">Ton Parcours se charge…</Txt>
           )}
         </View>
+        <FitButton kind="secondary" label="Bilan de la semaine" accessibilityLabel="Ouvrir le bilan de la semaine" onPress={() => router.push('/bilan')} />
         <Section title="Gagner des Points FITAIA">
           {rules.map(([label, id]) => {
             const r = PROGRESSION_RULES[id];
