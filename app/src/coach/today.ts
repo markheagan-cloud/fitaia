@@ -224,6 +224,9 @@ export function missions(i: MissionInput): Mission[] {
   return list;
 }
 
+/** Toutes les missions affichées sont faites (une liste vide ne compte pas). */
+export const allMissionsDone = (list: Mission[]) => list.length > 0 && list.every((m) => m.done);
+
 export type WeekSummary = {
   activeDays: number;
   sessions: number;

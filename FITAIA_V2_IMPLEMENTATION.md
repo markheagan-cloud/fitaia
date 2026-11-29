@@ -184,3 +184,12 @@ Non fait (module 06) : cycles et semaine allégée automatiques, adaptation du p
 | 16 | **Mini-quiz** corrigé tout de suite avec l'explication, score, « Refaire le quiz » ; « J'ai lu » mène à la leçon suivante ; avancement par thème | Fait, navigateur | `src/store/useLearn.ts` (clé `fitaia-apprendre`) | Playwright : 1/2 au quiz, leçon lue gardée après rechargement | Aucun point ni récompense attaché (économie inchangée, lot 6) |
 | 16 | **Glossaire cherchable** (24 mots, recherche sans accents) | Fait | `src/learn/lessons.ts` | « serie » trouve Série en premier | |
 | — | Entrée « Apprendre » dans Moi | Fait | `app/(tabs)/perso.tsx` | capture 01 | Non testé sur iPhone |
+
+## Lot 6a — Récompense des missions du jour (branche `fitaia-2-0/lot-6a-missions`)
+
+Décision de Mark (carte du 29/11/2026, 15:54 UTC) : « Oui : +20 points et +10 Fitcoins ».
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 13 | Toutes les missions du jour faites : action `daily_goal_completed` (+20 PF, une fois par jour, déjà dans le moteur et le SQL 0002) qui débloque la récompense `daily_goal` (+10 Fitcoins, clé par jour) | Fait, navigateur | `src/home/TodayModules.tsx` (déclenchement), `src/store/useGame.ts` (`completeMissions`), `src/store/useDaily.ts` (`missionsRewardDay`), `src/coach/today.ts` (`allMissionsDone`) | today.test (+4), fitcoins.test (une fois par jour, déjà couvert) | Playwright : 425 → 435 Fitcoins, message « Missions du jour terminées · +20 PF, +10 Fitcoins », pas rejoué après rechargement |
+| 13 | Gains quotidiens affichés : maximum 70 Fitcoins par jour (défi 50, repas 10, missions 10), phrase de règle mise à jour ; la carte Missions annonce la récompense | Fait | `src/economy/dailyEarnings.ts` | daily-earnings.test mis à jour | Non testé sur iPhone |

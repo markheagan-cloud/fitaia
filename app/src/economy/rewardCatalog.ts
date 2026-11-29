@@ -2,8 +2,8 @@
  * Récompenses de départ (configuration ; même contenu que `reward_definitions` dans la migration 0002).
  *
  * Paliers du Parcours FITAIA repris de la spécification (C, point 10) : 900 PF +50 Fitcoins, 1 000 PF Capsule,
- * 1 150 PF Accessoire, 1 300 PF +100 Fitcoins. `daily_goal` illustre une récompense répétable par jour
- * (clé reward:<user>:daily_goal:<jour>) : 10 Fitcoins, valeur de démonstration à équilibrer.
+ * 1 150 PF Accessoire, 1 300 PF +100 Fitcoins. `daily_goal` est une récompense répétable par jour
+ * (clé reward:<user>:daily_goal:<jour>) : 10 Fitcoins quand toutes les missions du jour sont faites (validé par Mark le 29/11/2026).
  */
 import type { RewardDefinition } from './types';
 

@@ -127,6 +127,8 @@ type Actions = {
   completeMyOutfits: () => Promise<void>;
   /** Vestiaire : dessine un mélange de pièces sur le perso (service, mode « mix ») et rend la clé de l'image. */
   drawMyMix: (mix: Record<string, string>, signal?: AbortSignal) => Promise<string>;
+  /** Toutes les missions du jour faites : objectif du jour (+20 PF, +10 Fitcoins, une fois par jour, validé par le moteur). */
+  completeMissions: () => void;
   stopTimers: () => void;
 };
 
@@ -287,6 +289,8 @@ export const useGame = create<GameState>()(
             scanned: false,
           });
         },
+
+        completeMissions: () => reward('daily_goal_completed', 'missions:' + dayKey(), 'Missions du jour terminées'),
 
         say: (msg, kind = 'ok') => {
           if (toastT) clearTimeout(toastT);

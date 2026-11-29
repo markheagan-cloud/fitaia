@@ -3,7 +3,7 @@
  * sommeil et récupération, semaine, réorganisation. Tout est lu dans les vraies données (journal, carnet, eau, nuit,
  * ressenti) ; une donnée absente est dite « Indisponible » ou remplacée par l'action qui la remplit.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -15,6 +15,8 @@ import { CheckIcon } from '@/components/Icons';
 import { FillBar, ProgressRing } from '@/ui/kit';
 import { FitBottomSheet, FitButton, FitField, FitScale, FitSegmentedControl, FitSource } from '@/ui/fit';
 import { buzz } from '@/services/haptics';
+import { PROGRESSION_RULES } from '@/progression/progressionRules';
+import { REWARD_DEFINITIONS } from '@/economy/rewardCatalog';
 import { dayKey } from '@/store/economy';
 import { useGame } from '@/store/useGame';
 import { useTraining, allRoutinesOf } from '@/store/useTraining';
@@ -26,7 +28,7 @@ import { MUSCLES, type Muscle } from '@/training/exercises';
 import { counts, type Session } from '@/training/stats';
 import { exerciseById } from '@/training/exercises';
 import {
-  DEFAULT_ORDER, MODULE_LABEL, STATE_COPY, dayState, fmtSleep, missions, recommendSession, recovery, sleepMinutes, tipOfDay, waterGoalFor, weekSummary,
+  DEFAULT_ORDER, MODULE_LABEL, allMissionsDone, STATE_COPY, dayState, fmtSleep, missions, recommendSession, recovery, sleepMinutes, tipOfDay, waterGoalFor, weekSummary,
   type DayState, type HomeModule,
 } from '@/coach/today';
 
@@ -63,7 +65,7 @@ export function useToday() {
   const restDays = useDaily((s) => s.restDays);
   const minute = Math.floor(now.getTime() / 60000);
 
-  return useMemo(() => {
+  const d = useMemo(() => {
     const today = meals[key] ?? [];
     const activeSet = new Set<string>();
     for (const [d, list] of Object.entries(meals)) if (list.length) activeSet.add(d);
@@ -101,6 +103,18 @@ export function useToday() {
     // minute : l'état « moment de la journée » se recalcule au fil de l'heure
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, minute, meals, history, pushDone, profile, weights, sessions, routinesMine, water, waterGoalCustom, sleep, checkins, restDays, cal.p, proteinGoal]);
+
+  // Toutes les missions faites : objectif du jour (+20 PF, +10 Fitcoins), demandé une seule fois par jour. Le moteur
+  // refuse de toute façon un second objectif le même jour ; le jour mémorisé évite seulement de rejouer le message.
+  const rewardedDay = useDaily((s) => s.missionsRewardDay);
+  const allDone = allMissionsDone(d.mission);
+  useEffect(() => {
+    if (!allDone || rewardedDay === d.key) return;
+    useDaily.getState().markMissionsRewarded(d.key);
+    buzz('success');
+    useGame.getState().completeMissions();
+  }, [allDone, rewardedDay, d.key]);
+  return d;
 }
 
 type Today = ReturnType<typeof useToday>;
@@ -135,6 +149,9 @@ export function DayCard({ d }: { d: Today }) {
   );
 }
 
+const MISSIONS_PF = PROGRESSION_RULES.daily_goal_completed.points;
+const MISSIONS_COINS = REWARD_DEFINITIONS.find((r) => r.id === 'daily_goal')?.amount ?? 0;
+
 /** Missions du jour : progression réelle, aucune récompense pour avoir mangé moins. */
 export function MissionsCard({ d }: { d: Today }) {
   const t = useTheme();
@@ -160,7 +177,7 @@ export function MissionsCard({ d }: { d: Today }) {
           </View>
         </Press>
       ))}
-      <Txt size={11} color={t.ink2}>Les missions suivent ce que tu enregistres vraiment. XP et récompenses arrivent avec le module Progression.</Txt>
+      <Txt size={11} lineHeight={15} color={done === d.mission.length ? V2.lime : t.ink2}>{done === d.mission.length ? 'Toutes faites : +' + MISSIONS_PF + ' PF et +' + MISSIONS_COINS + ' Fitcoins pour aujourd’hui.' : 'Toutes faites : +' + MISSIONS_PF + ' PF et +' + MISSIONS_COINS + ' Fitcoins, une fois par jour. Elles suivent ce que tu enregistres vraiment.'}</Txt>
     </Card>
   );
 }

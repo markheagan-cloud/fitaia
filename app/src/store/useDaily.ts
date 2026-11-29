@@ -33,6 +33,9 @@ type DailyState = {
   setCheckIn: (c: Omit<CheckIn, 'at'>, day?: string) => void;
   toggleRestDay: (day?: string) => void;
   setLayout: (order: HomeModule[], hidden: HomeModule[]) => void;
+  /** Dernier jour où la récompense « toutes les missions faites » a été demandée (une fois par jour, jamais rejouée). */
+  missionsRewardDay: string | null;
+  markMissionsRewarded: (day: string) => void;
 };
 
 let seq = 0;
@@ -77,6 +80,8 @@ export const useDaily = create<DailyState>()(
         set({ restDays: r.includes(day) ? r.filter((d) => d !== day) : [...r, day].slice(-120) });
       },
       setLayout: (order, hidden) => set({ order, hidden }),
+      missionsRewardDay: null,
+      markMissionsRewarded: (day) => set({ missionsRewardDay: day }),
     }),
     {
       name: 'fitaia-quotidien',
