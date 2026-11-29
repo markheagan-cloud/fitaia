@@ -127,3 +127,14 @@ Non fait (module 03, plus tard) : import de recette depuis un lien ou une photo,
 
 Décisions laissées au lot économie (6) : faut-il donner des Fitcoins aux missions du jour (`daily_goal`, 10 Fitcoins, changerait le maximum de 60 à 70 par jour et le rythme de la boutique) ? Pour l'instant les missions ne donnent ni PF ni Fitcoins.
 Non fait (lot 3b, demande l'iPhone) : nouveaux exercices caméra (fentes, squats sautés, jumping jacks…) dans le module natif de détection, éléments d'avatar 2D (badges, cadres) liés au Parcours.
+
+## Lot 5a — Générateur de programme (branche `fitaia-2-0/lot-5a-generateur`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 06 | **Générer mon programme** : objectif (muscle, force, forme, perte), 2 à 5 séances, 30/45/60 min, matériel (salle, haltères, sans matériel), niveau → une semaine type, à relire puis enregistrer dans les programmes | Fait, navigateur | `src/training/generator.ts`, `app/entrainement/generer.tsx`, entrée dans Entraînement | 21 vérifications (les 432 combinaisons respectent matériel, niveau, sans doublon, 3 à 7 exercices) + Playwright (4 programmes enregistrés, gardés après rechargement) | |
+| 06 | Répartition : full body (2 j, 3 j débutant), poussée/tirage/jambes (3 j), haut/bas ×2 (4 j), PPL + haut/bas (5 j) ; mouvements de base d'abord, variété entre séances du même type ; en force les gros mouvements restent les mêmes | Fait | `generator.ts` | idem | |
+| 06 | Doses : force 5×5 puis 3×8, muscle 4×8 puis 3×12, forme 3×10–12, perte 3×12–15 avec supersets ; séance ajustée à la durée choisie (exercices retirés ou séries ajoutées, durée estimée affichée) | Fait | `fitToTime`, `estimateMinutes` | durée estimée à ±15 min de la durée choisie | Perte 60 min plafonne vers 45 min (pas de remplissage artificiel) |
+
+Mentions : « repères généraux, pas un avis médical » ; perte de poids : rappel que l'alimentation et la régularité comptent le plus, sans injonction.
+Non fait (module 06) : cycles et semaine allégée automatiques, adaptation du programme selon les séances réellement faites.
