@@ -126,7 +126,7 @@ export function vivid(t: { dark: boolean }) {
 /** Chaque écran a sa couleur (en-tête, onglet, titres de section). */
 export function screenAccent(t: { dark: boolean }, screen: string): string {
   const v = vivid(t);
-  const map: Record<string, string> = { home: v.vert, index: v.vert, defis: v.orange, scan: v.turquoise, scanner: v.turquoise, shop: v.violet, boutique: v.violet, perso: v.violet, selfie: v.violet, creator: v.violet };
+  const map: Record<string, string> = { home: v.vert, index: v.vert, defis: v.orange, scan: v.turquoise, scanner: v.turquoise, shop: v.violet, boutique: v.violet, perso: v.violet, selfie: v.violet, creator: v.violet, communaute: v.rose };
   return map[screen] ?? v.vert;
 }
 

@@ -23,6 +23,7 @@ import { Icon } from './icons';
 import { AvatarPortrait } from './AvatarPortrait';
 import { hasPortraits } from '../avatars/portraits';
 import { HeroAvatar } from '@/avatar/HeroAvatar';
+import { useTabBarSpace } from '@/components/GlassTabBar';
 
 function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -44,6 +45,8 @@ export function Join() {
   const t = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // la Communauté est un onglet : le pied fixe se pose au-dessus de la barre d'onglets
+  const nav = useTabBarSpace();
   const { height: H, width: W } = useWindowDimensions();
   const activate = useCommunity((s) => s.activate);
   const decline = useCommunity((s) => s.decline);
@@ -65,7 +68,7 @@ export function Join() {
     const rendered = hasPortraits('moi');
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 140 }} showsVerticalScrollIndicator={false} bounces={false}>
+        <ScrollView contentContainerStyle={{ paddingBottom: nav + 140 }} showsVerticalScrollIndicator={false} bounces={false}>
           <Studio height={stageH + insets.top} style={{ borderBottomLeftRadius: 36, borderBottomRightRadius: 36 }} glowY={0.55} floorY={stageH + insets.top - 26}>
             {rendered ? (
               <View style={{ position: 'absolute', bottom: 18, left: 0, right: 0, alignItems: 'center' }}>
@@ -111,12 +114,9 @@ export function Join() {
             </Animated.View>
           </View>
         </ScrollView>
-        <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
-          <IconButton icon="back" label="Retour" onPress={() => router.back()} variant="glass" size={40} />
-        </View>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 10, backgroundColor: t.bg }]}>
+        <View style={[styles.footer, { paddingBottom: nav + 10, backgroundColor: t.bg }]}>
           <MainButton label="Commencer" onPress={() => setStep(1)} />
-          <Press accessibilityRole="button" onPress={() => { decline(); router.back(); }} style={{ alignItems: 'center', paddingVertical: 10 }}>
+          <Press accessibilityRole="button" onPress={() => { decline(); router.navigate('/(tabs)'); }} style={{ alignItems: 'center', paddingVertical: 10 }}>
             <Txt size={14} weight="semibold" color={t.ink2}>{status === 'refuse' ? 'Toujours pas, merci' : 'Pas maintenant'}</Txt>
           </Press>
         </View>
@@ -135,7 +135,7 @@ export function Join() {
         </View>
         <View style={{ width: 40 }} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 130, gap: 22 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: nav + 130, gap: 22 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {step === 1 ? (
           <Animated.View key="s1" entering={FadeInDown.duration(260)} style={{ gap: 22 }}>
             <View style={{ gap: 6 }}>
@@ -179,7 +179,7 @@ export function Join() {
           </Animated.View>
         )}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: t.bg }]}>
+      <View style={[styles.footer, { paddingBottom: nav + 12, backgroundColor: t.bg }]}>
         {step === 1 ? (
           <MainButton label="Continuer" disabled={!nameOk} onPress={() => setStep(2)} />
         ) : (
@@ -205,7 +205,6 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 }
 
 const styles = StyleSheet.create({
-  top: { position: 'absolute', left: 14, top: 0 },
   you: { position: 'absolute', alignSelf: 'center', paddingHorizontal: 12, height: 30, borderRadius: 15, justifyContent: 'center' },
   lock: { flexDirection: 'row', gap: 12, alignItems: 'center', borderRadius: 22, padding: 14, marginTop: 4 },
   lockIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

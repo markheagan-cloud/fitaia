@@ -1,5 +1,5 @@
 /**
- * Communauté — accueil. Première visite : adhésion (opt-in). Ensuite, l'écran répond à deux questions :
+ * Communauté — onglet principal (cahier FITAIA 2.0, décision du 27/11 : la communauté est la force de l'app). Première visite : adhésion (opt-in). Ensuite, l'écran répond à deux questions :
  * « qu'est-ce que je peux faire maintenant ? » (UNE action principale : Trouver quelqu'un)
  * et « qu'est-ce qui s'est passé chez mes personnes depuis ma dernière visite ? » (fil fini, 3 éléments au maximum).
  */
@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useTabBarSpace } from '@/components/GlassTabBar';
 import { LIME, OBSIDIAN, shadow } from '@/theme/tokens';
 import { Press } from '@/components/Press';
 import { Txt, Display } from '@/components/Txt';
@@ -52,6 +53,7 @@ function Hub() {
   const KIND_COLOR: Record<FeedKind, string> = { reponse: v.turquoise, demande: v.violet, encouragement: v.rose, arrivee: v.jaune, objectif: v.orange, actif: v.vert };
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const nav = useTabBarSpace();
   const { width: W } = useWindowDimensions();
   const { engine, myId, me } = useSocial();
   const readAt = useCommunity((s) => s.readAt);
@@ -141,7 +143,7 @@ function Hub() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 60, paddingHorizontal: 16, paddingBottom: insets.bottom + 40, gap: 26 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 60, paddingHorizontal: 16, paddingBottom: nav + 32, gap: 26 }} showsVerticalScrollIndicator={false}>
         {/* Bonjour */}
         <Animated.View entering={FadeInDown.duration(280)} style={{ gap: 10, paddingHorizontal: 4 }}>
           <Display size={36} lineHeight={39}>
@@ -399,8 +401,7 @@ function Hub() {
       </ScrollView>
 
       <View style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: t.bg }]}>
-        <IconButton icon="back" label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace(CR.tabs))} size={40} />
-        <Display size={19} style={{ flex: 1, textAlign: 'center' }}>Communauté</Display>
+        <Display size={19} style={{ flex: 1, paddingLeft: 4 }}>Communauté</Display>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconButton icon="chat" label="Messages" onPress={() => router.push(CR.messages)} size={40} badge={unreadIds.size || undefined} />
           <IconButton icon="shield" label="Confidentialité" onPress={() => router.push(CR.privacy)} size={40} />

@@ -91,9 +91,9 @@ export default function Perso() {
         ))}
       </View>
 
-      {/* Accès directs : vestiaire, persos, profil */}
+      {/* Accès directs : boutique (plus d'onglet à elle depuis FITAIA 2.0), vestiaire, persos, profil */}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {([['Vestiaire', '/vestiaire'], ['Mes persos', '/creator']] as const).map(([label, to]) => (
+        {([['Boutique', '/boutique'], ['Vestiaire', '/vestiaire'], ['Mes persos', '/creator']] as const).map(([label, to]) => (
           <Press key={to} haptic="light" onPress={() => router.push(to)} style={[styles.quick, { borderColor: VIOLET + '66', backgroundColor: t.surf }]}>
             <Txt size={13} weight="bold" color={t.dark ? VIOLET : '#5B44C9'}>{label}</Txt>
           </Press>

@@ -112,10 +112,10 @@ export function todayLabel(d = new Date()): string {
 
 export const TITLES: Record<string, [string, string]> = {
   home: [new Date().getHours() >= 18 ? 'Bonsoir' : 'Salut', todayLabel()],
-  defis: ['Défis du jour', 'Gratuits, chaque jour'],
-  scan: ['Scanner', 'Code-barres ou recherche'],
+  defis: ['Entraînement', 'Défis caméra et séances'],
+  scan: ['Nutrition', 'Scanner, journal et repas'],
   shop: ['Boutique', 'Tenues et saison'],
-  perso: ['Mon perso', 'Niveau 12'],
+  perso: ['Moi', 'Niveau 12'],
   selfie: ['Ton selfie', 'Ressemblance (optionnel)'],
   creator: ['Créateur', 'Ta fiche, ton perso'],
 };
