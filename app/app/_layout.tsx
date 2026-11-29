@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { AppState, View } from 'react-native';
-import { Stack, Redirect, usePathname } from 'expo-router';
+import { Stack, Redirect, usePathname, router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -18,6 +19,8 @@ import { caricatureConfigured } from '@/services/caricature';
 import { COMMUNITY_MINOR_MESSAGE, canJoinCommunity } from '@/community/access';
 import { startCommunitySync, useCommunity } from '@/community/store';
 import { PortraitSharer } from '@/community/components/PortraitSharer';
+import { applyReminders } from '@/services/reminders';
+import { useReminders } from '@/store/useReminders';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -40,6 +43,20 @@ function Root() {
     pathRef.current = pathname;
     enterPlace(pathname);
   }, [pathname]);
+  // appui sur un rappel : ouvre l'écran qu'il annonce (défi, accueil, bilan)
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const url = r.notification.request.content.data?.url;
+      if (typeof url === 'string' && url.startsWith('/')) router.push(url as never);
+    });
+    return () => sub.remove();
+  }, []);
+  // au lancement : remet les rappels à jour avec les réglages (sans redemander l'autorisation)
+  useEffect(() => {
+    const go = () => { void applyReminders(undefined, false); };
+    if (useReminders.persist.hasHydrated()) go();
+    else return useReminders.persist.onFinishHydration(go);
+  }, []);
   useEffect(() => startCommunitySync(() => pathRef.current.startsWith('/communaute/discussion') || pathRef.current.startsWith('/communaute/forum/')), []);
   const serverError = useCommunity((s) => s.serverError);
   useEffect(() => {
@@ -84,11 +101,14 @@ function Root() {
         <Stack.Screen name="entrainement/exercice/[id]" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="entrainement/stats" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="entrainement/programme" options={{ animation: 'slide_from_bottom', gestureEnabled: true }} />
+        <Stack.Screen name="entrainement/generer" options={{ animation: 'slide_from_bottom', gestureEnabled: true }} />
         <Stack.Screen name="entrainement/resume/[id]" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="nutrition/journal" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="planning" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="courses" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="progres" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+        <Stack.Screen name="bilan" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+        <Stack.Screen name="rappels" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="communaute/fitmatch" />
         <Stack.Screen name="communaute/messages" />
         <Stack.Screen name="communaute/confidentialite" />

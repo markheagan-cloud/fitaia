@@ -142,7 +142,8 @@ export default function Entrainement() {
         <MonthCalendar sessions={sessions} now={now} />
 
         <SectionTitle title="Programmes" hint={routines.length ? routines.length + ' à toi' : 'Crée le tien ou personnalise un modèle'} color={t.dark ? V2.lime : '#3F5600'} />
-        <Btn tone="ghost" label="+ Créer un programme" onPress={() => router.push('/entrainement/programme')} />
+        <Btn label="Générer mon programme" onPress={() => router.push('/entrainement/generer')} />
+        <Btn tone="ghost" label="+ Créer un programme de zéro" onPress={() => router.push('/entrainement/programme')} />
         {all.map((r) => (
           <RoutineCard key={r.id} r={r} mine={routines.some((x) => x.id === r.id)} onStart={() => startWith(r.id)} />
         ))}
