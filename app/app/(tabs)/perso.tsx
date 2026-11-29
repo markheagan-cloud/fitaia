@@ -122,6 +122,14 @@ export default function Perso() {
         <Txt size={18} weight="bold" color={t.ink2}>›</Txt>
       </Press>
 
+      <Press onPress={() => router.push('/apprendre' as never)} pressScale={0.98} accessibilityLabel="Apprendre : leçons courtes avec sources, quiz et glossaire" style={[styles.weights, { backgroundColor: t.surf }, shadow.card]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={15} weight="bold">Apprendre</Txt>
+          <Txt size={12} color={t.ink2}>Leçons de 2 minutes, quiz et glossaire, sources citées</Txt>
+        </View>
+        <Txt size={18} weight="bold" color={t.ink2}>›</Txt>
+      </Press>
+
       <Press onPress={() => router.push('/rappels')} pressScale={0.98} accessibilityLabel="Rappels : choisir ses notifications et leurs heures" style={[styles.weights, { backgroundColor: t.surf }, shadow.card]}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt size={15} weight="bold">Rappels</Txt>
