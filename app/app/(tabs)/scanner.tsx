@@ -261,6 +261,14 @@ export default function Scanner() {
           <QuickMeals title="Tes habitudes" meals={frequent} onPick={setCustomMeal} />
           <QuickMeals title="Refaire un repas" meals={recents} onPick={setCustomMeal} />
           <RecipeSuggestions />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Press accessibilityLabel="Prévoir ma semaine de repas" onPress={() => router.push('/planning')} style={[styles.ghost, { borderColor: t.line }]}>
+              <Txt size={14} weight="semibold">Prévoir ma semaine</Txt>
+            </Press>
+            <Press accessibilityLabel="Liste de courses" onPress={() => router.push('/courses')} style={[styles.ghost, { borderColor: t.line }]}>
+              <Txt size={14} weight="semibold">Liste de courses</Txt>
+            </Press>
+          </View>
           <MealJournal onEdit={(m) => { setEditing(m); setManual(true); }} onOpen={() => router.push('/nutrition/journal')} />
         </>
       ) : (

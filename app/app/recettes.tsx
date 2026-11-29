@@ -128,6 +128,14 @@ export default function Recettes() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 40 }}>
         {tab === 'toutes' ? (
           <>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Press accessibilityLabel="Prévoir ma semaine de repas" onPress={() => router.push('/planning')} style={[styles.planBtn, { backgroundColor: V2.lime }]}>
+                <Txt size={14} weight="bold" color={V2.obsidian}>Prévoir ma semaine</Txt>
+              </Press>
+              <Press accessibilityLabel="Liste de courses" onPress={() => router.push('/courses')} style={[styles.planBtn, { backgroundColor: t.surf, borderWidth: 1, borderColor: t.line }]}>
+                <Txt size={14} weight="bold">Liste de courses</Txt>
+              </Press>
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
               {collections.map((x) => (
                 <CollectionCard key={x.id} c={x} on={coll === x.id} onPress={() => setColl(coll === x.id ? null : x.id)} />
@@ -236,6 +244,7 @@ function Block({ title, note, children }: { title: string; note?: string; childr
 }
 
 const styles = StyleSheet.create({
+  planBtn: { flex: 1, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, borderRadius: 999, padding: 4 },
