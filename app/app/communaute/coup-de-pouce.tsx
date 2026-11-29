@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -29,7 +29,8 @@ export default function BoostScreen() {
   const now = useNow(60000);
   const [picked, setPicked] = useState<NeedId | null>(() => (me ? activeNeed(me, Date.now()) : null));
   const shared = !!me?.needPublic;
-  if (!me) return null;
+  // pas (ou plus) membre : l'onglet Communauté propose de rejoindre, plutôt qu'un écran vide sans retour
+  if (!me) return <Redirect href="/communaute" />;
 
   const choose = (n: NeedId) => {
     const next = picked === n ? null : n;

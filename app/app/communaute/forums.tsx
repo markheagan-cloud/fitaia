@@ -1,5 +1,5 @@
 /**
- * Forums : groupes OUVERTS (tout le monde entre, lit et écrit) + running club de ta ville.
+ * Forums : groupes OUVERTS (tout le monde entre, lit et écrit). Le running club par ville est retiré pour l'instant.
  * Mode actuel « local + démonstration » : rien ne part sur un serveur ; l'écran le dit en clair.
  * La ville est choisie à la main dans une liste (jamais de GPS, jamais de quartier).
  */
@@ -13,7 +13,7 @@ import { LIME, OBSIDIAN, shadow } from '@/theme/tokens';
 import { Press } from '@/components/Press';
 import { Txt, Display } from '@/components/Txt';
 import { useCommunity, useSocial, COMMUNITY_MODE } from '@/community/store';
-import { RUN_CITIES, THEME_FORUMS, repliesOf, runDateLabel, runningForum, upcomingRuns, visiblePosts } from '@/community/models/forums';
+import { RUNNING_CLUB_ENABLED, RUN_CITIES, THEME_FORUMS, repliesOf, runDateLabel, runningForum, upcomingRuns, visiblePosts } from '@/community/models/forums';
 import { HeadStack, SectionHead, Sheet, Tag, TopBar } from '@/community/components/kit';
 import { Icon } from '@/community/components/icons';
 import { since, useNow } from '@/community/components/ui';
@@ -35,7 +35,7 @@ export default function ForumsScreen() {
   }, [refreshDemo]);
 
   const blocked = new Set(engine.s.blocks.flatMap((b) => (b.blockerId === myId ? [b.blockedId] : b.blockedId === myId ? [b.blockerId] : [])));
-  const club = forums.city ? runningForum(forums.city) : null;
+  const club = RUNNING_CLUB_ENABLED && forums.city ? runningForum(forums.city) : null;
   const next = club ? upcomingRuns(forums, club.id, now, blocked)[0] : undefined;
 
   return (
@@ -56,8 +56,8 @@ export default function ForumsScreen() {
           </View>
         ) : null}
 
-        {/* Running club */}
-        <Animated.View entering={FadeInDown.delay(60).duration(280)} style={{ gap: 12 }}>
+        {/* Running club (retiré pour l'instant, voir RUNNING_CLUB_ENABLED) */}
+        {RUNNING_CLUB_ENABLED ? <Animated.View entering={FadeInDown.delay(60).duration(280)} style={{ gap: 12 }}>
           <SectionHead title="Running club" sub="Courir ensemble toutes les deux semaines, dans ta ville" />
           {club ? (
             <Press onPress={() => router.push(CR.forum(club.id))} pressScale={0.98} accessibilityLabel={club.title} style={[styles.club, { backgroundColor: t.strong }, shadow.md]}>
@@ -97,7 +97,7 @@ export default function ForumsScreen() {
               <Txt size={13} weight="bold">Changer de ville</Txt>
             </Press>
           ) : null}
-        </Animated.View>
+        </Animated.View> : null}
 
         {/* Forums thématiques */}
         <Animated.View entering={FadeInDown.delay(110).duration(280)} style={{ gap: 12 }}>
@@ -137,7 +137,7 @@ export default function ForumsScreen() {
         </Animated.View>
       </ScrollView>
 
-      <Sheet visible={cityOpen} onClose={() => setCityOpen(false)} label="Ta ville">
+      <Sheet visible={RUNNING_CLUB_ENABLED && cityOpen} onClose={() => setCityOpen(false)} label="Ta ville">
         <View style={{ gap: 4 }}>
           <Display size={22}>Ta ville</Display>
           <Txt size={13.5} color={t.ink2} lineHeight={19}>Tu rejoins le running club de cette ville. Ta position n’est jamais lue ni partagée.</Txt>

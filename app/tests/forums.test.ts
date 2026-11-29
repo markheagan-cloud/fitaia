@@ -10,6 +10,7 @@ import {
   runDateLabel, runningForum, upcomingRuns, visiblePosts, repliesOf, forumFeed, toggleReaction, reactionCount, isFirstPost, dailyPrompt,
 } from '../src/community/models/forums';
 import type { RunMeetup } from '../src/community/models/forums';
+import { RUNNING_CLUB_ENABLED } from '../src/community/models/forums';
 import { demoForumPosts } from '../src/community/services/demoForums';
 import { demoProfiles } from '../src/community/services/devData';
 
@@ -125,5 +126,7 @@ ok(/^Samedi \d+ (novembre|décembre) · 9 h 00$/.test(runDateLabel(sat)), 'date 
   ok(dailyPrompt(forumById('f_perte')!, NOW + 86400000).text !== pr.text, 'question du jour qui change chaque jour');
   ok(base.filter((p) => p.reactions).every((p) => Object.values(p.reactions!).every((ids) => ids!.every((x) => x.startsWith('demo_')))), 'démo : réactions seulement de profils fictifs');
 }
+
+ok(RUNNING_CLUB_ENABLED === false, 'running club retiré de l’app (décision de Mark du 27/11/2026)');
 
 console.log(`\nFORUMS OK (${n} vérifications)`);

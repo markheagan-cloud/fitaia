@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -80,7 +80,8 @@ export default function FitMatchScreen() {
   }));
   const leaveText = useAnimatedStyle(() => ({ opacity: 1 - leave.get(), transform: [{ translateX: -leave.get() * 28 }] }));
 
-  if (!me) return null;
+  // pas (ou plus) membre : l'onglet Communauté propose de rejoindre, plutôt qu'un écran vide sans retour
+  if (!me) return <Redirect href="/communaute" />;
 
   if (!me.privacy.allowFitMatch) {
     return (

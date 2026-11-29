@@ -30,7 +30,7 @@ import { Figure, Head, HeadStack, IconButton, LiveDot, SectionHead, Sheet, Studi
 import { Icon, NEED_ICON, STATUS_ICON } from '@/community/components/icons';
 import type { IconName } from '@/community/components/icons';
 import { CR } from '@/community/routes';
-import { runningForum } from '@/community/models/forums';
+import { RUNNING_CLUB_ENABLED, runningForum } from '@/community/models/forums';
 import { LeagueCard } from '@/community/components/LeagueCard';
 import { useLeague } from '@/community/hooks/useLeague';
 
@@ -362,9 +362,9 @@ function Hub() {
           ) : null}
         </View>
 
-        {/* Forums ouverts et running club de ta ville */}
+        {/* Forums ouverts (running club retiré pour l'instant) */}
         <View style={{ gap: 12 }}>
-          <SectionHead accent={v.violet} title="Forums et running club" tag={COMMUNITY_MODE === 'local-demo' ? <Tag kind="demo" label="Aperçu" /> : undefined} right={<TextLink label="Tout voir" onPress={() => router.push(CR.forums)} />} />
+          <SectionHead accent={v.violet} title={RUNNING_CLUB_ENABLED ? 'Forums et running club' : 'Forums'} tag={COMMUNITY_MODE === 'local-demo' ? <Tag kind="demo" label="Aperçu" /> : undefined} right={<TextLink label="Tout voir" onPress={() => router.push(CR.forums)} />} />
           <View style={[styles.group, { backgroundColor: t.surf }, shadow.card]}>
             <Press onPress={() => router.push(CR.forums)} pressScale={0.99} accessibilityLabel="Forums ouverts" style={styles.msgRow}>
               <View style={[styles.feedIcon, { backgroundColor: v.violet }]}><Icon name="users" size={22} color={t.dark ? OBSIDIAN : '#FFFFFF'} /></View>
@@ -374,14 +374,14 @@ function Hub() {
               </View>
               <Icon name="chevron" size={18} color={t.ink2} />
             </Press>
-            <Press onPress={() => router.push(runCity ? CR.forum(runningForum(runCity).id) : CR.forums)} pressScale={0.99} accessibilityLabel="Running club" style={[styles.msgRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
+            {RUNNING_CLUB_ENABLED ? <Press onPress={() => router.push(runCity ? CR.forum(runningForum(runCity).id) : CR.forums)} pressScale={0.99} accessibilityLabel="Running club" style={[styles.msgRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
               <View style={[styles.feedIcon, { backgroundColor: LIME }]}><Icon name="shoe" size={20} color={OBSIDIAN} /></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt size={16.5} weight="bold">{runCity ? 'Running club ' + runCity : 'Running club'}</Txt>
                 <Txt size={14} color={t.ink2} numberOfLines={2}>{runCity ? 'Une sortie toutes les deux semaines, puis on en parle dans le groupe.' : 'Choisis ta ville et cours avec d’autres membres toutes les deux semaines.'}</Txt>
               </View>
               <Icon name="chevron" size={18} color={t.ink2} />
-            </Press>
+            </Press> : null}
           </View>
         </View>
 
