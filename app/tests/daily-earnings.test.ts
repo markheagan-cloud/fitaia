@@ -17,10 +17,14 @@ const st = (id: string, state: RewardStatus['state']): RewardStatus => ({
 runSuite('gains-quotidiens', async (t) => {
   const ch = REWARD_DEFINITIONS.find((r) => r.id === 'daily_challenge')!.amount;
   const me = REWARD_DEFINITIONS.find((r) => r.id === 'daily_meal')!.amount;
-  t.equal(DAILY_MAX, ch + me, 'maximum par jour = défi du jour + premier repas (daily_goal, jamais déclenché, ne compte pas)');
-  t.equal(dailyEarnable([st('daily_challenge', 'locked'), st('daily_meal', 'locked'), st('daily_goal', 'locked')]), ch + me, 'rien de fait : 60, pas 70');
+  const go = REWARD_DEFINITIONS.find((r) => r.id === 'daily_goal')!.amount;
+  t.equal(go, 10, 'missions du jour toutes faites : +10 Fitcoins (décision du 29/11/2026)');
+  t.equal(DAILY_MAX, ch + me + go, 'maximum par jour = défi du jour + premier repas + missions du jour');
+  t.equal(dailyEarnable([st('daily_challenge', 'locked'), st('daily_meal', 'locked'), st('daily_goal', 'locked')]), ch + me + go, 'rien de fait : les trois gains restent à prendre');
+  t.equal(dailyEarnable([st('daily_challenge', 'claimed'), st('daily_meal', 'claimed'), st('daily_goal', 'locked')]), go, 'défi et repas faits : restent les missions');
   t.equal(dailyEarnable([st('daily_challenge', 'claimed'), st('daily_meal', 'locked')]), me, 'défi fait : reste le repas');
-  t.equal(dailyEarnable([st('daily_challenge', 'claimed'), st('daily_meal', 'claimed')]), 0, 'tout fait : 0');
+  t.equal(dailyEarnable([st('daily_challenge', 'claimed'), st('daily_meal', 'claimed'), st('daily_goal', 'claimed')]), 0, 'tout fait : 0');
   t.equal(dailyEarnable([st('first_challenge', 'locked')]), 0, 'un bonus unique de Parcours n’est pas un gain quotidien');
   t.ok(dailyRuleText().includes(String(DAILY_MAX)), 'la phrase affichée reprend le même total');
+  t.ok(dailyRuleText().includes('missions'), 'la phrase cite les missions du jour');
 });

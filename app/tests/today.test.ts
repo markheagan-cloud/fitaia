@@ -1,6 +1,7 @@
 /** Accueil « Aujourd'hui » (src/coach/today.ts) : moments de la journée, eau, sommeil, récupération, missions, semaine. */
 import { createCheck } from './helpers/check';
 import {
+  allMissionsDone,
   daysAway, dayState, waterGoalFor, sleepMinutes, fmtSleep, recovery, missions, weekSummary, recommendSession, tipOfDay,
   DEFAULT_ORDER, MODULE_LABEL, type TodayInput,
 } from '../src/coach/today';
@@ -82,5 +83,12 @@ t.ok(!/rate|échou|honte|culpab/i.test(tipOfDay({ state: 'reprise', proteinLeft:
 
 // modules
 t.ok(DEFAULT_ORDER.every((m) => MODULE_LABEL[m]) && new Set(DEFAULT_ORDER).size === DEFAULT_ORDER.length, 'chaque module a un nom, sans doublon');
+
+// toutes les missions faites : déclenche l'objectif du jour (+20 PF, +10 Fitcoins)
+const full = missions({ mealsToday: 3, waterMl: 2500, waterGoal: 2500, pushDone: false, trainedToday: true, checkedIn: true, sleepLogged: true, steps: null, restDay: false });
+t.ok(allMissionsDone(full), 'journée complète : toutes les missions faites');
+t.ok(!allMissionsDone(mi), 'une mission manquante : pas d’objectif du jour');
+t.ok(!allMissionsDone([]), 'liste vide : jamais « tout fait »');
+t.ok(!allMissionsDone(missions({ mealsToday: 3, waterMl: 2500, waterGoal: 0, pushDone: true, trainedToday: true, checkedIn: true, sleepLogged: true, steps: null, restDay: false })), 'objectif d’eau inconnu : la mission eau n’est pas faite');
 
 console.log(t.count() + ' vérifications OK');

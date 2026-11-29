@@ -2,15 +2,15 @@
  * Source de vérité unique des gains quotidiens AFFICHÉS (boutique, défis, coach).
  *
  * Seules comptent les récompenses quotidiennes dont l'action est réellement déclenchée par l'app : le premier défi
- * réussi du jour (challenge_completed) et le premier repas enregistré du jour (meal_logged). `daily_goal` existe dans
- * le moteur (tests de clés par jour) mais aucun écran ne le déclenche : l'additionner annonçait 70 Fitcoins par jour
- * alors qu'on ne peut en gagner que 60. Pur, testé dans tests/daily-earnings.test.ts.
+ * réussi du jour (challenge_completed), le premier repas enregistré du jour (meal_logged) et, depuis le 29/11/2026
+ * (décision de Mark), toutes les missions du jour faites (daily_goal_completed, déclenché par l'accueil).
+ * Pur, testé dans tests/daily-earnings.test.ts.
  */
 import { REWARD_DEFINITIONS } from './rewardCatalog';
 import type { RewardStatus } from './types';
 
 /** Actions que l'app déclenche vraiment (voir useGame.reward). */
-export const LIVE_DAILY_ACTIONS = ['challenge_completed', 'meal_logged'] as const;
+export const LIVE_DAILY_ACTIONS = ['challenge_completed', 'meal_logged', 'daily_goal_completed'] as const;
 
 const isLiveDaily = (r: RewardStatus['reward']) =>
   r.enabled && r.repeatable && r.type === 'fitcoins' && r.unlockCondition.kind === 'action_completed_today' && (LIVE_DAILY_ACTIONS as readonly string[]).includes(r.unlockCondition.action);
@@ -27,5 +27,6 @@ export const DAILY_MAX = REWARD_DEFINITIONS.filter(isLiveDaily).reduce((n, r) =>
 export function dailyRuleText(cur = 'Fitcoins'): string {
   const ch = REWARD_DEFINITIONS.find((r) => r.id === 'daily_challenge');
   const me = REWARD_DEFINITIONS.find((r) => r.id === 'daily_meal');
-  return '+' + (ch?.amount ?? 0) + ' ' + cur + ' pour le premier défi réussi du jour, +' + (me?.amount ?? 0) + ' pour le premier repas enregistré, soit ' + DAILY_MAX + ' par jour au plus, plus les bonus d’étape du Parcours.';
+  const go = REWARD_DEFINITIONS.find((r) => r.id === 'daily_goal');
+  return '+' + (ch?.amount ?? 0) + ' ' + cur + ' pour le premier défi réussi du jour, +' + (me?.amount ?? 0) + ' pour le premier repas enregistré, +' + (go?.amount ?? 0) + ' quand toutes les missions du jour sont faites, soit ' + DAILY_MAX + ' par jour au plus, plus les bonus d’étape du Parcours.';
 }
