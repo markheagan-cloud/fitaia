@@ -15,6 +15,7 @@ import { LineChart, StackHead, Tile, longDate } from '@/training/ui';
 import { Chip, ChipRow, SectionTitle } from '@/ui/kit';
 import { Press } from '@/components/Press';
 import { Txt } from '@/components/Txt';
+import { Alternatives, GuideCard } from '@/training/GuideCard';
 
 type Metric = 'e1rm' | 'heaviest' | 'volume' | 'reps' | 'sec';
 
@@ -58,6 +59,7 @@ export default function ExerciceStats() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <StackHead title={ex.name} sub={MUSCLES[ex.muscle] + ' · ' + EQUIPMENT[ex.equipment]} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
+        <GuideCard exId={ex.id} startOpen={hist.length === 0} />
         {hist.length === 0 ? (
           <View style={[styles.empty, { borderColor: t.line }]}>
             <Txt size={15} weight="semibold">Pas encore pratiqué</Txt>
@@ -115,6 +117,7 @@ export default function ExerciceStats() {
             ))}
           </>
         )}
+        <Alternatives exId={ex.id} />
       </ScrollView>
     </View>
   );

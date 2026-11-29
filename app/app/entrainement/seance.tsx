@@ -14,7 +14,8 @@ import { useGame } from '@/store/useGame';
 import { useCelebrate } from '@/fx/celebrate';
 import { buzz } from '@/services/haptics';
 import { EQUIPMENT, MUSCLES, exerciseById, type ExKind } from '@/training/exercises';
-import { RECORD_LABEL, fmtDuration, fmtNum, fmtVolume, isSetRecord, parseNum, previousSets, recordsIn, sessionSets, sessionVolume, type WSet } from '@/training/stats';
+import { RECORD_LABEL, fmtDuration, fmtNum, fmtVolume, isSetRecord, parseNum, previousSets, recordsIn, sessionSets, sessionVolume, suggestNext, type WSet } from '@/training/stats';
+import { Alternatives, GuideCard } from '@/training/GuideCard';
 import { Btn, StackHead, Tile, useNow } from '@/training/ui';
 import { Press } from '@/components/Press';
 import { Txt, Display } from '@/components/Txt';
@@ -70,19 +71,29 @@ function ExerciseCard({ i }: { i: number }) {
   const sessions = useTraining((s) => s.sessions);
   const activeId = useTraining((s) => s.active?.id);
   const count = useTraining((s) => s.active?.exercises.length ?? 0);
-  const { addSet, updateSet, toggleSet, cycleType, removeSet, removeExercise, moveExercise } = useTraining.getState();
+  const { addSet, updateSet, toggleSet, cycleType, removeSet, removeExercise, moveExercise, replaceExercise, toggleSuperset, toggleRpe } = useTraining.getState();
   const [menu, setMenu] = useState(false);
+  const [panel, setPanel] = useState<null | 'swap' | 'guide'>(null);
+  const groups = useTraining((s) => s.active?.exercises.map((e) => e.group ?? '').join('|') ?? '');
+  const nextGroup = useTraining((s) => s.active?.exercises[i + 1]?.group);
   const prev = useMemo(() => (x ? previousSets(sessions, x.exId, activeId) : []), [sessions, x?.exId, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exInfo = x ? exerciseById(x.exId) : undefined;
+  const sug = useMemo(() => (x && exInfo ? suggestNext(sessions, x.exId, exInfo.kind, exInfo.equipment, activeId) : null), [sessions, x?.exId, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!x) return null;
   const ex = exerciseById(x.exId);
   if (!ex) return null;
   const kind = ex.kind;
+  // lettre du superset (A, B…) dans l'ordre d'apparition
+  const order = [...new Set(groups.split('|').filter(Boolean))];
+  const letter = x.group ? String.fromCharCode(65 + order.indexOf(x.group)) : null;
+  const linkedNext = !!x.group && x.group === nextGroup;
   let n = 0;
   const weightLabel = kind === 'poids_corps' ? '+kg' : 'kg';
   return (
     <View style={[styles.card, { backgroundColor: t.surf }, shadow.card]}>
       <View style={styles.cardHead}>
         <Press haptic="none" pressScale={0.98} onPress={() => router.push({ pathname: '/entrainement/exercice/[id]', params: { id: x.exId } })} style={{ flex: 1, minWidth: 0 }} accessibilityLabel={'Progression : ' + ex.name}>
+          {letter ? <View style={styles.ss}><Txt size={10} weight="bold" color={V2.obsidian}>{'SUPERSET ' + letter}</Txt></View> : null}
           <Txt size={16} weight="bold" color={t.dark ? V2.lime : '#3F5600'} numberOfLines={2}>{ex.name}</Txt>
           <Txt size={12} color={t.ink2}>{MUSCLES[ex.muscle] + ' · ' + EQUIPMENT[ex.equipment]}</Txt>
         </Press>
@@ -94,9 +105,16 @@ function ExerciseCard({ i }: { i: number }) {
         <Animated.View entering={FadeIn.duration(160)} style={styles.menu}>
           {i > 0 ? <Btn small tone="ghost" label="Monter" onPress={() => moveExercise(i, -1)} /> : null}
           {i < count - 1 ? <Btn small tone="ghost" label="Descendre" onPress={() => moveExercise(i, 1)} /> : null}
+          <Btn small tone="ghost" label="Remplacer" onPress={() => setPanel(panel === 'swap' ? null : 'swap')} />
+          <Btn small tone="ghost" label="Technique" onPress={() => setPanel(panel === 'guide' ? null : 'guide')} />
+          {i < count - 1 ? <Btn small tone="ghost" label={linkedNext ? 'Défaire le superset' : 'Superset avec le suivant'} onPress={() => toggleSuperset(i)} /> : null}
+          <Btn small tone="ghost" label={x.rpe ? 'Masquer le RPE' : 'Noter le RPE'} onPress={() => toggleRpe(i)} />
           <Btn small tone="danger" label="Retirer l’exercice" onPress={() => { setMenu(false); removeExercise(i); }} />
         </Animated.View>
       ) : null}
+      {menu && panel === 'swap' ? <Alternatives exId={x.exId} label="Remplacer par" onPick={(id) => { replaceExercise(i, id); setPanel(null); setMenu(false); buzz('light'); }} /> : null}
+      {menu && panel === 'guide' ? <GuideCard exId={x.exId} /> : null}
+      {sug ? <Txt size={12} color={t.ink2} style={{ paddingHorizontal: 2 }}>{'Suggestion : ' + sug.why}</Txt> : null}
 
       <View style={styles.rowHead}>
         <Txt size={11} weight="bold" color={t.ink2} style={styles.cSet}>SÉRIE</Txt>
@@ -109,11 +127,13 @@ function ExerciseCard({ i }: { i: number }) {
             <Txt size={11} weight="bold" color={t.ink2} style={styles.cIn}>REPS</Txt>
           </>
         )}
+        {x.rpe ? <Txt size={11} weight="bold" color={t.ink2} style={styles.cRpe}>RPE</Txt> : null}
         <View style={styles.cOk} />
       </View>
 
       {x.sets.map((st, j) => {
         const warm = st.type === 'echauffement';
+        const drop = st.type === 'degressive';
         if (!warm) n++;
         const p = warm ? undefined : prev.filter((y) => y.type !== 'echauffement')[n - 1];
         const rec = st.done && !warm ? isSetRecord(st, x.exId, sessions) : null;
@@ -121,13 +141,13 @@ function ExerciseCard({ i }: { i: number }) {
           <View key={st.id} style={[styles.row, st.done && { backgroundColor: t.dark ? 'rgba(200,245,61,0.9)' : V2.lime }]}>
             <Press
               haptic="light"
-              accessibilityLabel={(warm ? 'Échauffement' : 'Série ' + n) + '. Touche pour changer le type, appui long pour supprimer'}
+              accessibilityLabel={(warm ? 'Échauffement' : drop ? 'Série dégressive ' + n : 'Série ' + n) + '. Touche pour changer le type, appui long pour supprimer'}
               onPress={() => cycleType(i, j)}
               onLongPress={() => { buzz('warning'); removeSet(i, j); }}
               style={styles.cSet}
             >
               <View style={[styles.setNum, { backgroundColor: st.done ? 'rgba(11,13,16,0.12)' : t.dark ? V2.graphite2 : '#EEF0F3' }]}>
-                <Txt size={13} weight="bold" color={warm ? (st.done ? V2.obsidian : V2.gold) : st.done ? V2.obsidian : t.ink}>{warm ? 'É' : String(n)}</Txt>
+                <Txt size={13} weight="bold" color={warm ? (st.done ? V2.obsidian : V2.gold) : drop ? (st.done ? V2.obsidian : V2.violet) : st.done ? V2.obsidian : t.ink}>{warm ? 'É' : drop ? 'D' : String(n)}</Txt>
               </View>
             </Press>
             <View style={styles.cPrev}>
@@ -153,6 +173,18 @@ function ExerciseCard({ i }: { i: number }) {
                 </View>
               </>
             )}
+            {x.rpe ? (
+              <Press
+                haptic="light"
+                accessibilityLabel={'RPE, série ' + (j + 1) + ' : ' + (st.rpe ? st.rpe + ', soit ' + (10 - st.rpe) + ' répétitions en réserve' : 'non noté') + '. Touche pour changer'}
+                onPress={() => updateSet(i, j, { rpe: !st.rpe ? 6 : st.rpe >= 10 ? null : st.rpe + 1 })}
+                style={styles.cRpe}
+              >
+                <View style={[styles.rpe, { backgroundColor: st.done ? 'rgba(11,13,16,0.12)' : t.dark ? V2.graphite2 : '#EEF0F3' }]}>
+                  <Txt size={13} weight="bold" num color={st.done ? V2.obsidian : st.rpe ? t.ink : t.ink2}>{st.rpe ? String(st.rpe) : '–'}</Txt>
+                </View>
+              </Press>
+            ) : null}
             <Press
               haptic="none"
               accessibilityLabel={st.done ? 'Annuler la validation' : 'Valider la série'}
@@ -310,7 +342,7 @@ export default function Seance() {
           active.exercises.map((x, i) => <ExerciseCard key={x.exId + i} i={i} />)
         )}
         {active.exercises.length ? (
-          <Txt size={11} color={t.ink2} style={{ textAlign: 'center' }}>Touche le numéro d’une série pour en faire un échauffement, appui long pour la supprimer.</Txt>
+          <Txt size={11} color={t.ink2} style={{ textAlign: 'center' }}>Touche le numéro d’une série : É échauffement, D dégressive (drop set). Appui long pour la supprimer. RPE : effort de 6 à 10 (10 = plus aucune répétition possible).</Txt>
         ) : null}
 
         <Btn label="+ Ajouter un exercice" onPress={() => router.push({ pathname: '/entrainement/exercices', params: { pick: '1' } })} />
@@ -351,6 +383,9 @@ const styles = StyleSheet.create({
   cOk: { width: 40, alignItems: 'center' },
   setNum: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   cell: { height: 36, borderRadius: 10, textAlign: 'center', fontSize: 16, paddingVertical: 0, paddingHorizontal: 4 },
+  cRpe: { width: 36, alignItems: 'center' },
+  rpe: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  ss: { alignSelf: 'flex-start', backgroundColor: V2.lime, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginBottom: 3 },
   ok: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   recBadge: { backgroundColor: V2.gold, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   addSet: { height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
