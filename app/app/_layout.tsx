@@ -117,6 +117,7 @@ function Root() {
         <Stack.Screen name="communaute/coup-de-pouce" />
         <Stack.Screen name="communaute/profil/[id]" />
         <Stack.Screen name="communaute/discussion/[id]" />
+        <Stack.Screen name="communaute/classement" />
         <Stack.Screen name="communaute/forums" />
         <Stack.Screen name="communaute/forum/[id]" />
       </Stack>

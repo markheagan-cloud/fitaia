@@ -178,6 +178,7 @@ function cardProfile(r: Row, now: number): CommunityProfile {
     utcOffset: Number(r.utc_offset ?? 0),
     goalCategory: (r.goal_category ?? 'garder') as GoalCategory,
     points: r.level_points ?? 0,
+    weekPoints: typeof r.week_points === 'number' ? r.week_points : undefined,
     highestHistoricalPoints: r.level_points ?? 0,
     slots: r.slots ?? [],
     activities: r.activities ?? [],
@@ -267,7 +268,12 @@ export async function pull(c: SupabaseClient, me: string, now = Date.now()): Pro
       if (url) s.profiles[r.user_id].avatarId = 'url:' + frame + ':' + head + '|' + url;
     });
   }
-  if (own) s.profiles[me] = ownProfile(own as Row);
+  if (own) {
+    s.profiles[me] = ownProfile(own as Row);
+    // ligue de la semaine : ma valeur vue par les autres (carte publique), pas recalculée ici
+    const mine = ((cards as Row[]) ?? []).find((r) => r.user_id === me);
+    if (mine && typeof mine.week_points === 'number') s.profiles[me].weekPoints = mine.week_points;
+  }
 
   s.friendships = ((friendships as Row[]) ?? []).map((f): Friendship => ({
     id: f.id, userA: f.user_a, userB: f.user_b, status: f.status, relationshipType: f.relationship_type as RelationshipType, createdAt: ms(f.created_at),
