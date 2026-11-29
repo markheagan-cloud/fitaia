@@ -1,0 +1,69 @@
+# FITAIA 2.0 — suivi d'implémentation
+
+Cahier des charges : « FITAIA 2.0 — Ultimate Fitness Ecosystem » (Mark, 29/11/2026). Ce fichier est tenu à jour à chaque lot.
+Règle de lecture : **Fait** = codé + testé (tests automatiques et/ou navigateur). **Navigateur** = vérifié dans la version web seulement. **iPhone** = vérifié sur un vrai iPhone. Rien n'est marqué fait sur la seule présence d'un écran.
+
+## Phase 0 — Audit (29/11/2026, base main 306bd7c)
+
+Sauvegarde : branche `sauvegarde/avant-fitaia-2.0` (= main avant tout changement). Travail sur des branches `fitaia-2/*`, une PR par lot.
+Point de départ vérifié : `tsc` sans erreur, 42 suites de tests OK.
+
+### Inventaire
+- **Navigation** : 5 onglets (Accueil, Défis, Scanner, Boutique, Mon perso) + 26 écrans empilés (communauté ×9, entraînement ×6, recettes/cuisine/frigo, révélation, vestiaire, selfie, corps, article…). La Communauté n'est pas un onglet (le travail « Communauté onglet principal » du 27/11 n'a jamais été fusionné).
+- **Stores (zustand + AsyncStorage)** : `useGame` (journal repas, défis, poids, profil, avatar, coach), `useEco` (Fitcoins/points via dépôts Phase 2, idempotence, plafonds), `useTraining` (carnet salle), `useRecipes`, `community/store`, `useLook`/`useWishlist` (boutique), `useWatch` (Santé).
+- **Backend** : Supabase gratuit en ligne (projet `fitaia`, eu-west-3) pour la Communauté (comptes anonymes, migrations 0001, 0003–0006 appliquées ; 0002 progression/économie **non appliquée** ; 0007 rythme à vérifier). Économie, entraînement, nutrition : **locaux** (téléphone).
+- **Avatar** : en production = perso **2D caricature** généré depuis le selfie (service Modal, ~1 centime/perso), 3 bustes, tenues dessinées. Le moteur 3D (`human-engine`, GLB, morph targets, `hero3d/`) existe dans le dépôt mais n'est plus le rendu affiché depuis la décision de Mark du 25/10 (3D rejetée). → Les exigences « GLB / morph targets / rotation 360° / animations squelette » du module 09 ne s'appliquent pas au pipeline 2D ; elles demanderaient de relancer un moteur 3D (décision de Mark).
+- **Caméra** : pompes, squats, gainage, caméra avant, MediaPipe Pose + Apple Vision en secours, voix + bip (builds 28–31). Pas encore vérifié par Mark sur iPhone.
+- **Nutrition** : scanner photo (service MealVision), code-barres (Open Food Facts), recherche, saisie manuelle, correction/suppression, macros P/G/L. Pas d'eau, pas de fibres, pas de favoris/duplication, pas de calendrier de journal.
+- **Recettes** : 28 recettes documentées, mode cuisine, frigo, allergènes, préférences.
+- **Entraînement salle** : 68 exercices, 4 programmes de départ, séries (normale/échauffement/…), repos, records, 1RM Epley, stats, reprise d'une séance commencée. Pas d'instructions ni d'alternatives par exercice, pas de RPE/RIR, pas de création de routine de zéro (seulement depuis une séance), pas de superset.
+- **Santé** : module natif HealthKit en lecture (pas, kcal actives, cœur, séances). Podomètre iPhone. Pas de sommeil.
+- **Coach Fito** : moteur de règles local sur les vraies données (aucune IA payante).
+- **Boutique / économie** : catalogue, éditions limitées, vestiaire, achats Apple (expo-iap, non consommables, aucune monnaie achetable), registre Fitcoins idempotent, gains plafonnés 60/jour.
+- **Données de démo** : profils/forums démo de la Communauté (`demoSocial`, `demoForums`) marqués « démo », désactivés en mode serveur.
+
+### Régressions potentielles à surveiller
+- Changer les onglets (question posée à Mark) touche `GlassTabBar`, les liens `router.navigate('/(tabs)/…')` partout.
+- `useGame` est un gros store persistant (`fitaia-v1`) : toute nouvelle donnée va dans un store séparé avec sa propre clé, pour ne jamais casser une migration existante.
+- Ajouter une source de Fitcoins casse l'équilibre de l'économie (plafond 60/jour) : les missions n'en donnent pas tant que le module Progression (XP) n'est pas fait.
+
+## Matrice des modules (état au 29/11/2026)
+
+| Module | Existant | À améliorer | À créer | Statut |
+|---|---|---|---|---|
+| 01 Aujourd'hui | Accueil (perso, anneaux, calories, coach, montre) | — | Moments de la journée, eau, sommeil, récupération, missions, séance du jour, semaine, conseil, repos, ordre des modules | **Lot 1 fait (navigateur)** |
+| 02 Nutrition | Scanner, code-barres, recherche, manuel | Correction des portions par aliment | Favoris, doublon, repas perso, fibres, calendrier, moyennes, export, hors ligne | Lot 2 |
+| 03 Recettes | 28 recettes, cuisine, frigo | Portions, macros auto | Planificateur 7 jours, liste de courses, « Je la mange » | Lot 2 |
+| 04 Musculation | Carnet complet de base | Instructions, alternatives | 150 exercices, RPE/RIR, superset, drop set, création de routine, calendrier | Lot 2 |
+| 05 Caméra | Pompes, squats, gainage | Test iPhone | Fentes, jumping jacks, etc. (chaque exercice testé) | Lot 3 |
+| 06 Programmes adaptatifs | 4 programmes fixes | — | Générateur, cycles, adaptation | Lot 2–3 |
+| 07 Cardio/GPS | — | — | Tout (Mark avait retiré le running club le 27/11 : à confirmer) | Lot 5 |
+| 08 Santé/récup | Santé lecture, pas | — | Sommeil (fait au lot 1), ressenti (fait), mobilité, respiration | Lot 1 partiel, lot 5 |
+| 09 Avatar | 2D caricature + tenues | — | Voir note avatar ci-dessus | Décision Mark |
+| 10 Progression | Stats muscu, poids | — | Courbes 7/30/90/365 j, mensurations, photos privées, rapports | Lot 3 |
+| 11 Communauté | Fil, FitMatch, messages, forums, serveur en ligne | Onglet principal | Abonnements, clubs, challenges, classements | Lot 4 |
+| 12 Challenges | Défi du jour + bonus | — | Duels, challenges collectifs | Lot 4 |
+| 13 Gamification | Points, Fitcoins, niveaux | Registre XP séparé | Missions récompensées, succès, saisons | Lot 3 |
+| 14 Boutique | Complète | Aperçu sur son perso | Collections, historique | Lot 6 |
+| 15 Coach | Règles locales | Contexte entraînement/sommeil | IA optionnelle (service payant = accord de Mark) | Lot 5 |
+| 16 Éducation | Articles | — | Parcours, glossaire, quiz | Lot 5 |
+| 17 Onboarding | Profil + perso | — | Niveau, matériel, préférences | Lot 3 |
+| 18 Accessibilité | Clair/sombre, sons, vibrations | — | Export données, réglages | Lot 7 |
+| 19 Notifications | Rappels | — | Plages silencieuses, regroupement | Lot 5 |
+
+## Lot 1 — Accueil « Aujourd'hui » et fondations (branche `fitaia-2/lot-1-aujourdhui`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 01 | Moment de la journée (réveil, avant/après entraînement, avant repas, fin de journée, repos, reprise après absence) | Fait, navigateur | `src/coach/today.ts`, `src/home/TodayModules.tsx` | `tests/today.test.ts` (39) | État « reprise » vu en vrai sur un profil inactif depuis octobre |
+| 01/02 | Hydratation : +150/+250/+500 ml, annuler, objectif auto (30 ml/kg) ou choisi | Fait, navigateur | `src/store/useDaily.ts` | today.test + Playwright | Ajouts gardés après rechargement |
+| 08 | Sommeil : saisie heures ou durée, provenance affichée | Fait, navigateur | idem | idem | 23:40 → 06:55 = 7 h 15, gardé après rechargement |
+| 08 | Sommeil lu dans Santé (iPhone/Watch), intervalles fusionnés, la saisie manuelle prime | Codé, **non vérifié iPhone** | `modules/fitaia-health`, `src/services/watch.ts`, `app.json` | Compilation iOS en CI | Demande d'accès « sommeil » une fois par lancement |
+| 08 | Ressenti (énergie, fatigue, courbatures) → récupération **estimée**, « Indisponible » sans donnée | Fait, navigateur | idem | today.test | Mention « pas un avis médical » |
+| 01/13 | Missions du jour (repas, eau, bouger, nuit/ressenti ; jour de repos sans effort) | Fait, navigateur | `src/coach/today.ts` | today.test | Sans récompense pour l'instant (économie plafonnée) |
+| 01/06 | Séance du jour : rotation des programmes, allégée si récup basse, reprise d'une séance commencée | Fait, navigateur | `TodayModules.tsx` | today.test | Lance le vrai carnet |
+| 01/10 | Semaine en cours : jours actifs, séances, repas, moyennes kcal/eau/sommeil (sur jours renseignés) | Fait, navigateur | idem | today.test | |
+| 01 | Conseil du jour (non culpabilisant), jour de repos, ordre/masquage des modules | Fait, navigateur | `useDaily.ts` | today.test + Playwright | Ordre gardé après rechargement |
+| DS | Composants Fit* : FitButton, FitBottomSheet, FitSegmentedControl, FitScale, FitField, FitEmptyState, FitSkeleton, FitSource + alias des existants | Fait | `src/ui/fit.tsx` | tsc, lint | Mêmes tokens V2 |
+
+Dépendances externes : aucune nouvelle. Blocages : test iPhone (build TestFlight). Prochaine action : lot 2 (nutrition + entraînement).

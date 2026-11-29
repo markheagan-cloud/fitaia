@@ -9,6 +9,20 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { healthToday, isHealthAvailable, requestHealthAccess } from '../../modules/fitaia-health';
 import { watchTiles, type WatchTile } from '@/coach/watchDay';
+import { useDaily } from '@/store/useDaily';
+import { dayKey } from '@/store/economy';
+
+let askedThisLaunch = false;
+
+/** Nuit lue dans Santé : enregistrée pour aujourd'hui, sauf si la personne a déjà noté sa nuit à la main. */
+function syncSleep(minutes: number | undefined) {
+  if (!minutes || minutes < 30) return;
+  const key = dayKey();
+  const cur = useDaily.getState().sleep[key];
+  if (cur && cur.source === 'manuel') return;
+  if (cur && Math.abs(cur.minutes - minutes) < 1) return;
+  useDaily.getState().setSleep({ minutes, source: 'sante' }, key);
+}
 
 export const watchSupported = isHealthAvailable;
 
@@ -32,8 +46,17 @@ export function useWatchTiles(): WatchTile[] {
   useEffect(() => {
     if (!on || !watchSupported) return;
     let alive = true;
-    const load = () => healthToday().then((r) => alive && setTiles(watchTiles(r)));
-    load();
+    const load = () =>
+      healthToday().then((r) => {
+        if (!alive) return;
+        setTiles(watchTiles(r));
+        syncSleep(r.sleepMinutes);
+      });
+    // Une fois par lancement : redemande l'accès, pour que les personnes déjà connectées autorisent aussi le sommeil.
+    if (!askedThisLaunch) {
+      askedThisLaunch = true;
+      requestHealthAccess().finally(load);
+    } else load();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && load());
     const timer = setInterval(load, 60000);
     return () => {

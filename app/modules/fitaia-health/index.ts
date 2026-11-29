@@ -4,7 +4,7 @@
  */
 import { requireOptionalNativeModule } from 'expo';
 
-export type HealthToday = { steps?: number; activeKcal?: number; heartRate?: number; heartRateAt?: number; workouts?: number; workoutMinutes?: number };
+export type HealthToday = { steps?: number; activeKcal?: number; heartRate?: number; heartRateAt?: number; workouts?: number; workoutMinutes?: number; sleepMinutes?: number };
 
 const native = requireOptionalNativeModule<{ isAvailable: boolean; requestAccess: () => Promise<boolean>; today: () => Promise<HealthToday> }>('FitaiaHealth');
 export const isHealthAvailable: boolean = Boolean(native?.isAvailable);

@@ -16,6 +16,7 @@ public class FitaiaHealthModule: Module {
     if let t = HKObjectType.quantityType(forIdentifier: .stepCount) { types.insert(t) }
     if let t = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { types.insert(t) }
     if let t = HKObjectType.quantityType(forIdentifier: .heartRate) { types.insert(t) }
+    if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(t) }
     types.insert(HKObjectType.workoutType())
     return types
   }
@@ -91,6 +92,39 @@ public class FitaiaHealthModule: Module {
         group.leave()
       }
       self.store.execute(wq)
+
+      // Nuit dernière : intervalles « endormi » (toutes sources, montre et iPhone) fusionnés pour ne rien compter deux fois,
+      // entre 18 h la veille et maintenant. « Au lit » et « éveillé » ne comptent pas.
+      if let st = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
+        group.enter()
+        let from = Calendar.current.date(byAdding: .hour, value: -6, to: start) ?? start
+        let sp = HKQuery.predicateForSamples(withStart: from, end: now, options: [])
+        let q = HKSampleQuery(sampleType: st, predicate: sp, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+          let inBed = HKCategoryValueSleepAnalysis.inBed.rawValue
+          let awake = HKCategoryValueSleepAnalysis.awake.rawValue
+          let spans = (samples as? [HKCategorySample] ?? [])
+            .filter { $0.value != inBed && $0.value != awake }
+            .map { (max($0.startDate, from), min($0.endDate, now)) }
+            .filter { $0.0 < $0.1 }
+            .sorted { $0.0 < $1.0 }
+          var total = 0.0
+          var cur: (Date, Date)? = nil
+          for s in spans {
+            if let c = cur, s.0 <= c.1 {
+              cur = (c.0, max(c.1, s.1))
+            } else {
+              if let c = cur { total += c.1.timeIntervalSince(c.0) }
+              cur = s
+            }
+          }
+          if let c = cur { total += c.1.timeIntervalSince(c.0) }
+          if total > 0 {
+            self.lock.sync { box.values["sleepMinutes"] = total / 60.0 }
+          }
+          group.leave()
+        }
+        self.store.execute(q)
+      }
 
       group.notify(queue: .main) {
         let out = self.lock.sync { box.values }
