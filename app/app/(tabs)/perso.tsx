@@ -122,6 +122,14 @@ export default function Perso() {
         <Txt size={18} weight="bold" color={t.ink2}>›</Txt>
       </Press>
 
+      <Press onPress={() => router.push('/rappels')} pressScale={0.98} accessibilityLabel="Rappels : choisir ses notifications et leurs heures" style={[styles.weights, { backgroundColor: t.surf }, shadow.card]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={15} weight="bold">Rappels</Txt>
+          <Txt size={12} color={t.ink2}>Défi du jour, rappel du soir, bilan du dimanche, plage silencieuse</Txt>
+        </View>
+        <Txt size={18} weight="bold" color={t.ink2}>›</Txt>
+      </Press>
+
       {/* Évolution : les pesées réellement enregistrées, sans jugement */}
       {body.weights.length > 1 ? (
         <View style={{ gap: 8 }}>

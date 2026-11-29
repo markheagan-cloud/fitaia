@@ -149,3 +149,29 @@ Suite (lot 4b) : ligue de la semaine et fil en direct dans l'onglet Communauté 
 
 Règles : on classe des actions (PF), jamais des kilos ; personne ne descend de division ni ne perd quoi que ce soit.
 Non fait : fil en direct des exploits (« Nassim vient de finir 20 pompes ») et réactions en temps réel, pastille non lus sur l'onglet.
+## Lot 5a — Générateur de programme (branche `fitaia-2-0/lot-5a-generateur`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 06 | **Générer mon programme** : objectif (muscle, force, forme, perte), 2 à 5 séances, 30/45/60 min, matériel (salle, haltères, sans matériel), niveau → une semaine type, à relire puis enregistrer dans les programmes | Fait, navigateur | `src/training/generator.ts`, `app/entrainement/generer.tsx`, entrée dans Entraînement | 21 vérifications (les 432 combinaisons respectent matériel, niveau, sans doublon, 3 à 7 exercices) + Playwright (4 programmes enregistrés, gardés après rechargement) | |
+| 06 | Répartition : full body (2 j, 3 j débutant), poussée/tirage/jambes (3 j), haut/bas ×2 (4 j), PPL + haut/bas (5 j) ; mouvements de base d'abord, variété entre séances du même type ; en force les gros mouvements restent les mêmes | Fait | `generator.ts` | idem | |
+| 06 | Doses : force 5×5 puis 3×8, muscle 4×8 puis 3×12, forme 3×10–12, perte 3×12–15 avec supersets ; séance ajustée à la durée choisie (exercices retirés ou séries ajoutées, durée estimée affichée) | Fait | `fitToTime`, `estimateMinutes` | durée estimée à ±15 min de la durée choisie | Perte 60 min plafonne vers 45 min (pas de remplissage artificiel) |
+
+Mentions : « repères généraux, pas un avis médical » ; perte de poids : rappel que l'alimentation et la régularité comptent le plus, sans injonction.
+Non fait (module 06) : cycles et semaine allégée automatiques, adaptation du programme selon les séances réellement faites.
+## Lot 5b — Bilan de la semaine (branche `fitaia-2-0/lot-5b-bilan`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 10/15 | **Bilan de la semaine** (depuis Mes progrès) : jours actifs, séances (minutes), repas notés, défis, comparés à la semaine d'avant à date égale ; navigation sur 12 semaines | Fait, navigateur | `src/progress/report.ts`, `app/bilan.tsx` | 18 vérifications + Playwright (2 séances réelles → « 2 séances, 2 de plus que la semaine d'avant ») | |
+| 10/15 | Nutrition moyenne sur les jours notés (% des repères), poids moyen face à la semaine d'avant (phrase neutre), sommeil et eau (moyenne seulement à partir de 2 jours) | Fait | idem | idem | « Pas assez de données » plutôt qu'un chiffre faux |
+| 15 | **Point fort** et **au plus 2 pistes** concrètes (journal, protéines, séance courte, sommeil, eau), règles locales | Fait | `weeklyReport` | idem | Aucune injonction à maigrir |
+| 10 | **Partager** le bilan en texte : actions seulement, jamais le poids | Fait, navigateur (copie) | `reportText` | 1 vérification | Partage iOS non testé sur iPhone |
+
+## Lot 5c — Rappels (branche `fitaia-2-0/lot-5c-rappels`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 19 | **Écran Rappels** (depuis Moi) : tout couper, défi du jour, rappel du soir, **bilan du dimanche**, heures réglables par 15 min, résumé exact « Ce que tu recevras » | Fait, navigateur | `app/rappels.tsx`, `src/store/useReminders.ts` (clé `fitaia-rappels`) | Playwright : réglages gardés après rechargement | Programmation réelle seulement sur iPhone (non testée) |
+| 19 | **Plage silencieuse** (22 h → 8 h par défaut) : un rappel qui y tombe est décalé à la fin, jamais perdu ; **regroupement** : deux rappels à moins d'une heure n'en font qu'un ; 3 par jour au maximum | Fait | `src/services/reminderPlan.ts` | 16 vérifications | |
+| 19 | Appui sur un rappel : ouvre le défi, l'accueil ou le bilan ; au lancement, rappels remis à jour sans redemander l'autorisation ; seuls les rappels FITAIA sont remplacés (le minuteur du mode cuisine n'est plus effacé, ce qui arrivait avant) | Codé, **non vérifié iPhone** | `src/services/reminders.ts`, `app/_layout.tsx` | tsc | Anciens rappels (versions précédentes) reconnus et remplacés |
