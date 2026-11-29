@@ -23,6 +23,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Press } from '@/components/Press';
 import { Txt, Display } from '@/components/Txt';
 import { CheckIcon } from '@/components/Icons';
+import { TrainingEntry } from '@/training/TrainingEntry';
 
 const PANEL_W = 342;
 const PANEL_H = 236;
@@ -162,6 +163,8 @@ export default function Defis() {
           <Txt size={16} weight="bold" color={running ? '#F5F4F1' : OBSIDIAN}>{running ? 'Arrêter' : btn}</Txt>
         </Press>
       </View>
+
+      <TrainingEntry />
 
       <SectionTitle title="Missions bonus" hint={eco.doneToday.length + ' / ' + OTHER_DEFIS.length + ' · nouvelles dans ' + Math.max(1, 24 - new Date().getHours()) + ' h'} />
       <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
