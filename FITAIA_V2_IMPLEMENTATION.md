@@ -146,3 +146,11 @@ Non fait (module 06) : cycles et semaine allégée automatiques, adaptation du p
 | 10/15 | Nutrition moyenne sur les jours notés (% des repères), poids moyen face à la semaine d'avant (phrase neutre), sommeil et eau (moyenne seulement à partir de 2 jours) | Fait | idem | idem | « Pas assez de données » plutôt qu'un chiffre faux |
 | 15 | **Point fort** et **au plus 2 pistes** concrètes (journal, protéines, séance courte, sommeil, eau), règles locales | Fait | `weeklyReport` | idem | Aucune injonction à maigrir |
 | 10 | **Partager** le bilan en texte : actions seulement, jamais le poids | Fait, navigateur (copie) | `reportText` | 1 vérification | Partage iOS non testé sur iPhone |
+
+## Lot 5c — Rappels (branche `fitaia-2-0/lot-5c-rappels`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 19 | **Écran Rappels** (depuis Moi) : tout couper, défi du jour, rappel du soir, **bilan du dimanche**, heures réglables par 15 min, résumé exact « Ce que tu recevras » | Fait, navigateur | `app/rappels.tsx`, `src/store/useReminders.ts` (clé `fitaia-rappels`) | Playwright : réglages gardés après rechargement | Programmation réelle seulement sur iPhone (non testée) |
+| 19 | **Plage silencieuse** (22 h → 8 h par défaut) : un rappel qui y tombe est décalé à la fin, jamais perdu ; **regroupement** : deux rappels à moins d'une heure n'en font qu'un ; 3 par jour au maximum | Fait | `src/services/reminderPlan.ts` | 16 vérifications | |
+| 19 | Appui sur un rappel : ouvre le défi, l'accueil ou le bilan ; au lancement, rappels remis à jour sans redemander l'autorisation ; seuls les rappels FITAIA sont remplacés (le minuteur du mode cuisine n'est plus effacé, ce qui arrivait avant) | Codé, **non vérifié iPhone** | `src/services/reminders.ts`, `app/_layout.tsx` | tsc | Anciens rappels (versions précédentes) reconnus et remplacés |
