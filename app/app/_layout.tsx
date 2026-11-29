@@ -90,6 +90,7 @@ function Root() {
         <Stack.Screen name="planning" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="courses" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="progres" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+        <Stack.Screen name="bilan" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="communaute/index" />
         <Stack.Screen name="communaute/fitmatch" />
         <Stack.Screen name="communaute/messages" />
