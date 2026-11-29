@@ -39,5 +39,6 @@ runSuite('module de pose et démo sans caméra', async (t) => {
 
   // 3. le vrai module natif est le seul chemin vers la récompense
   const hook = readFileSync('src/pose/usePushupCamera.ts', 'utf8');
-  t.ok(/isPoseAvailable/.test(hook) && /pushFinish/.test(hook), 'la validation réelle passe par le module natif');
+  const engine = readFileSync('src/pose/useExerciseCamera.ts', 'utf8');
+  t.ok(/isPoseAvailable/.test(engine) && /pushFinish/.test(hook) && /useExerciseCamera/.test(hook), 'la validation réelle passe par le module natif');
 });
