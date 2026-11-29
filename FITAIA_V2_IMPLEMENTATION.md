@@ -33,7 +33,7 @@ Point de départ vérifié : `tsc` sans erreur, 42 suites de tests OK.
 |---|---|---|---|---|
 | 01 Aujourd'hui | Accueil (perso, anneaux, calories, coach, montre) | — | Moments de la journée, eau, sommeil, récupération, missions, séance du jour, semaine, conseil, repos, ordre des modules | **Lot 1 fait (navigateur)** |
 | 02 Nutrition | Scanner, code-barres, recherche, manuel | Correction des portions par aliment | Favoris, doublon, repas perso, fibres, calendrier, moyennes, export, hors ligne | **Lot 2b fait (navigateur)** |
-| 03 Recettes | 28 recettes, cuisine, frigo | Portions, macros auto | Planificateur 7 jours, liste de courses, « Je la mange » | Lot 2 |
+| 03 Recettes | 28 recettes, cuisine, frigo | Portions, macros auto | Planificateur 7 jours, liste de courses, « Je la mange » | **Lot 2c fait (navigateur)** |
 | 04 Musculation | Carnet complet de base | — | Démonstrations visuelles (assets licenciés à trouver), 150 exercices (106 aujourd'hui) | **Lot 2a fait (navigateur)** |
 | 05 Caméra | Pompes, squats, gainage | Test iPhone | Fentes, jumping jacks, etc. (chaque exercice testé) | Lot 3 |
 | 06 Programmes adaptatifs | 10 programmes types + éditeur + suggestions de charge | — | Générateur selon objectif/jours/matériel, cycles, semaine allégée | Lot 3 |
@@ -99,3 +99,16 @@ Non fait dans ce lot (reste au module 04) : chronomètre d'exercice intégré au
 
 Règles de sécurité appliquées : aucun message ne félicite de manger moins ; l'écart à l'objectif est donné en chiffres (« Il reste… », « … au-dessus de l'objectif ») ; les objectifs portent la mention « pas un avis médical ».
 Non fait dans ce lot (lot 2c) : planificateur de repas 7 jours, liste de courses, macros des recettes dans le planificateur (module 03).
+
+## Lot 2c — Semaine de repas et liste de courses (branche `fitaia-2/lot-2c-planificateur`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 03 | **Mes repas** : 7 jours × petit-déj / déjeuner / dîner, recette choisie à la main (liste classée selon goûts, allergies, régime, objectif) | Fait, navigateur | `app/planning.tsx`, `src/store/usePlanner.ts` (clé `fitaia-planning`) | Playwright | Ouvert depuis Recettes et le Scanner |
+| 03 | **Remplir les cases vides** : jamais 2 fois la même recette dans la journée, ni la veille ou le lendemain, au plus 2 fois par semaine, aliments principaux différents midi/soir ; les choix à la main ne bougent jamais | Fait, navigateur | `src/kitchen/planner.ts autoPlan` | 9 vérifications | Déterministe ; allergies et régime respectés (test végétarien sans lait) |
+| 03 | **Portions préparées** par repas (1 à 8) : les courses suivent, les calories du jour comptent 1 portion | Fait, navigateur | `planDayMacros` | 2 vérifications | Calories et protéines du jour affichées face à l'objectif |
+| 03 | **« Je l'ai mangé »** sur les repas du jour : passe par la validation normale du Scanner, puis « Noté au journal » | Fait, navigateur | `planning.tsx` | Playwright : repas au journal | |
+| 03 | **Liste de courses** : quantités additionnées, arrondies au-dessus, à la pièce (œufs, bananes, tortillas) ou en grammes, féculents en poids cru, rangée par rayon, « pour quelle recette », 3 ou 7 jours | Fait, navigateur | `shoppingList`, `app/courses.tsx` | 10 vérifications | Chaque aliment du catalogue a un rayon (testé) |
+| 03 | Frigo pris en compte (« Déjà dans ton frigo »), articles libres en plus, cases à cocher gardées, **partage en texte** | Fait, navigateur | `shoppingText` | 2 vérifications + Playwright (gardé après rechargement) | Partage iOS non testé sur iPhone |
+
+Non fait (module 03, plus tard) : import de recette depuis un lien ou une photo, collations dans le planning (proposées dans la liste mais pas de 4e case), prix estimés des courses (aucune source de prix fiable et gratuite).
