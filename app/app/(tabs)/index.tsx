@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,6 +26,11 @@ import { Txt, Display } from '@/components/Txt';
 import { CoinIcon } from '@/components/Icons';
 import { CoachAvatar } from '@/components/CoachAvatar';
 import { CommunityEntry } from '@/community/components/CommunityEntry';
+import { RecipeSuggestions } from '@/components/RecipeSuggestions';
+import { DayCard, LayoutSheet, MissionsCard, RecoveryCard, SessionCard, WaterCard, WeekCard, useToday } from '@/home/TodayModules';
+import { useDaily } from '@/store/useDaily';
+import { FitButton } from '@/ui/fit';
+import type { HomeModule } from '@/coach/today';
 
 const SEGS = 30;
 
@@ -78,37 +83,18 @@ export default function Home() {
       : hour >= 20
         ? { label: 'Journée complète', sub: 'Repos, sommeil, eau : ton perso récupère aussi', go: () => router.navigate('/(tabs)/perso') }
         : { label: 'Voir les défis bonus', sub: 'Squats, gainage, marche : à ton rythme', go: () => router.navigate('/(tabs)/defis') };
+  const today = useToday();
+  const order = useDaily((x) => x.order);
+  const hidden = useDaily((x) => x.hidden);
+  const [layoutOpen, setLayoutOpen] = useState(false);
   const greet = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
 
-  return (
-    <Screen name="home" subtitle={greet + ' · ' + todayLabel()}>
-      {/* Perso, sur la même scène studio que le vestiaire */}
-      <View accessibilityLabel="Ton personnage" style={[styles.hero, shadow.lg]}>
-        <LinearGradient colors={['#1C2029', OBSIDIAN]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
-        <View style={styles.heroLight} />
-        <LinearGradient colors={['rgba(169,147,255,0.22)', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 0.5, y: 0.5 }} style={StyleSheet.absoluteFill} />
-        <View style={styles.heroFloor} />
-        <Breathe style={styles.heroImg}>
-          <HeroAvatar width={W} height={340} />
-        </Breathe>
-        <View style={styles.heroTag}>
-          <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: RARITY[skin.rarity].c }} />
-          <Txt size={12} weight="semibold" color={V2.white}>{skin.name}</Txt>
-        </View>
-        <Press onPress={() => router.navigate('/(tabs)/perso')} pressScale={0.98} accessibilityLabel={'Niveau ' + body.level + ', ouvrir Mon perso'} style={styles.levelBtn}>
-          <View style={styles.levelNum}>
-            <Display size={17} color={V2.obsidian} num letterSpacing={-0.3}>{body.level}</Display>
-          </View>
-          <View style={{ flex: 1, gap: 6 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Txt size={13} weight="bold" color={V2.white}>{body.tier.reached ? 'Objectif atteint' : 'Palier ' + body.tier.current + ' sur 5'}</Txt>
-              <Txt size={13} num color={V2.grey}>{body.tier.reached ? fmtKg(body.now) + ' kg' : 'encore ' + fmtKg(body.tier.toNext) + ' kg'}</Txt>
-            </View>
-            <FillBar pct={body.tier.progress} color={V2.violet} track="#2A2F39" height={5} />
-          </View>
-        </Press>
-      </View>
-
+  const block = (m: HomeModule): React.ReactNode => {
+    switch (m) {
+      case 'journee':
+        return (
+          <>
+            <DayCard d={today} />
       {/* Ta journée : trois anneaux et la prochaine action utile */}
       <Card radius={26} style={{ padding: 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -139,42 +125,15 @@ export default function Home() {
         </Press>
       </Card>
 
-      {/* Forme : trois niveaux sur 4, tirés de ce qui a vraiment été fait */}
-      <Card radius={26} style={{ padding: 16, gap: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {jauges.map((j) => (
-            <View key={j.id} style={{ flex: 1, gap: 6 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Txt size={12} weight="semibold">{j.label}</Txt>
-                <Txt size={12} weight="bold" num>{j.level}/4</Txt>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 3 }}>
-                {[1, 2, 3, 4].map((n) => (
-                  <View key={n} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: n <= j.level ? LIME : t.line }} />
-                ))}
-              </View>
-              <Txt size={10} color={t.ink2} numberOfLines={1}>{j.hint}</Txt>
-            </View>
-          ))}
-        </View>
-        <Txt size={12} color={t.ink2}>{win.text}</Txt>
-      </Card>
-
-      {/* Montre connectée : mesures du jour lues dans Santé (rien d'affiché tant qu'il n'y a pas de vraie mesure) */}
-      {montre.length ? (
-        <Card radius={26} style={{ padding: 16, gap: 10 }}>
-          <Txt size={12} weight="semibold" color={t.ink2}>Ta montre aujourd’hui</Txt>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {montre.map((m) => (
-              <View key={m.id} style={{ flex: 1, gap: 2 }}>
-                <Txt size={16} weight="bold" num numberOfLines={1} adjustsFontSizeToFit>{m.value}</Txt>
-                <Txt size={10} color={t.ink2} numberOfLines={1}>{m.label}{m.hint ? ' · ' + m.hint : ''}</Txt>
-              </View>
-            ))}
-          </View>
-        </Card>
-      ) : null}
-
+          </>
+        );
+      case 'missions':
+        return <MissionsCard d={today} />;
+      case 'seance':
+        return <SessionCard d={today} />;
+      case 'nutrition':
+        return (
+          <>
       {/* Calories */}
       <Card radius={26} style={{ paddingTop: 18, paddingHorizontal: 16, paddingBottom: 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
@@ -224,8 +183,100 @@ export default function Home() {
         </View>
       </Press>
 
-      {/* Communauté (opt-in) */}
-      <CommunityEntry />
+          </>
+        );
+      case 'eau':
+        return <WaterCard d={today} />;
+      case 'recup':
+        return <RecoveryCard d={today} />;
+      case 'montre':
+        return (
+          <>
+      {/* Montre connectée : mesures du jour lues dans Santé (rien d'affiché tant qu'il n'y a pas de vraie mesure) */}
+      {montre.length ? (
+        <Card radius={26} style={{ padding: 16, gap: 10 }}>
+          <Txt size={12} weight="semibold" color={t.ink2}>Ta montre aujourd’hui</Txt>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {montre.map((m) => (
+              <View key={m.id} style={{ flex: 1, gap: 2 }}>
+                <Txt size={16} weight="bold" num numberOfLines={1} adjustsFontSizeToFit>{m.value}</Txt>
+                <Txt size={10} color={t.ink2} numberOfLines={1}>{m.label}{m.hint ? ' · ' + m.hint : ''}</Txt>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
+
+          </>
+        );
+      case 'semaine':
+        return (
+          <>
+            <WeekCard d={today} />
+      {/* Forme : trois niveaux sur 4, tirés de ce qui a vraiment été fait */}
+      <Card radius={26} style={{ padding: 16, gap: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {jauges.map((j) => (
+            <View key={j.id} style={{ flex: 1, gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Txt size={12} weight="semibold">{j.label}</Txt>
+                <Txt size={12} weight="bold" num>{j.level}/4</Txt>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 3 }}>
+                {[1, 2, 3, 4].map((n) => (
+                  <View key={n} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: n <= j.level ? LIME : t.line }} />
+                ))}
+              </View>
+              <Txt size={10} color={t.ink2} numberOfLines={1}>{j.hint}</Txt>
+            </View>
+          ))}
+        </View>
+        <Txt size={12} color={t.ink2}>{win.text}</Txt>
+      </Card>
+
+          </>
+        );
+      case 'repas':
+        return <RecipeSuggestions />;
+      case 'communaute':
+        return <CommunityEntry />;
+    }
+  };
+
+  return (
+    <Screen name="home" subtitle={greet + ' · ' + todayLabel()}>
+      {/* Perso, sur la même scène studio que le vestiaire */}
+      <View accessibilityLabel="Ton personnage" style={[styles.hero, shadow.lg]}>
+        <LinearGradient colors={['#1C2029', OBSIDIAN]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.heroLight} />
+        <LinearGradient colors={['rgba(169,147,255,0.22)', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 0.5, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.heroFloor} />
+        <Breathe style={styles.heroImg}>
+          <HeroAvatar width={W} height={340} />
+        </Breathe>
+        <View style={styles.heroTag}>
+          <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: RARITY[skin.rarity].c }} />
+          <Txt size={12} weight="semibold" color={V2.white}>{skin.name}</Txt>
+        </View>
+        <Press onPress={() => router.navigate('/(tabs)/perso')} pressScale={0.98} accessibilityLabel={'Niveau ' + body.level + ', ouvrir Mon perso'} style={styles.levelBtn}>
+          <View style={styles.levelNum}>
+            <Display size={17} color={V2.obsidian} num letterSpacing={-0.3}>{body.level}</Display>
+          </View>
+          <View style={{ flex: 1, gap: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Txt size={13} weight="bold" color={V2.white}>{body.tier.reached ? 'Objectif atteint' : 'Palier ' + body.tier.current + ' sur 5'}</Txt>
+              <Txt size={13} num color={V2.grey}>{body.tier.reached ? fmtKg(body.now) + ' kg' : 'encore ' + fmtKg(body.tier.toNext) + ' kg'}</Txt>
+            </View>
+            <FillBar pct={body.tier.progress} color={V2.violet} track="#2A2F39" height={5} />
+          </View>
+        </Press>
+      </View>
+
+      {order.filter((m) => !hidden.includes(m)).map((m) => (
+        <React.Fragment key={m}>{block(m)}</React.Fragment>
+      ))}
+      <FitButton kind="ghost" label="Organiser l’accueil" onPress={() => setLayoutOpen(true)} />
+      <LayoutSheet visible={layoutOpen} onClose={() => setLayoutOpen(false)} />
     </Screen>
   );
 }

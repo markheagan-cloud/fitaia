@@ -15,7 +15,7 @@
         "NSCameraUsageDescription": "FITAIA utilise la caméra pour scanner les codes-barres de tes aliments, compter tes pompes et prendre ton selfie. Aucune image n’est conservée.",
         "NSPhotoLibraryUsageDescription": "FITAIA accède à tes photos seulement quand tu en choisis une : un selfie pour dessiner ton perso, un repas à analyser ou une photo à partager dans un forum.",
         "NSMotionUsageDescription": "FITAIA lit tes pas pour valider le défi « Marcher 6 000 pas ».",
-        "NSHealthShareUsageDescription": "FITAIA lit dans Santé tes pas, tes calories actives, ton rythme cardiaque et tes séances (mesurés par ton Apple Watch) pour les afficher dans l’app. Ces données restent sur ton iPhone.",
+        "NSHealthShareUsageDescription": "FITAIA lit dans Santé tes pas, tes calories actives, ton rythme cardiaque, ton sommeil et tes séances (mesurés par ton iPhone ou ton Apple Watch) pour les afficher dans l’app. Ces données restent sur ton iPhone.",
         "NSHealthUpdateUsageDescription": "FITAIA n’enregistre rien dans Santé."
       },
       "entitlements": {
