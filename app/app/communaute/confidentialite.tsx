@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -60,7 +60,8 @@ export default function PrivacyScreen() {
   const [deleting, setDeleting] = useState(false);
   const [more, setMore] = useState(false);
   const say = useGame.getState().say;
-  if (!me) return null;
+  // pas (ou plus) membre : l'onglet Communauté propose de rejoindre, plutôt qu'un écran vide sans retour
+  if (!me) return <Redirect href="/communaute" />;
   const p = me.privacy;
   const blocked = engine.s.blocks.filter((b) => b.blockerId === myId);
 

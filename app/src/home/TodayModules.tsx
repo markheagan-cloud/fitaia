@@ -255,7 +255,7 @@ export function WaterCard({ d }: { d: Today }) {
         <View style={{ flex: 1, gap: 2 }}>
           <Txt size={12} weight="semibold" color={t.ink2}>Hydratation</Txt>
           <Display size={24} num>{L(d.waterMl)}</Display>
-          <Press haptic="light" onPress={() => { setGoalTxt(String(d.waterGoal)); setEdit(true); }} accessibilityLabel="Modifier l’objectif d’eau">
+          <Press haptic="light" hitSlop={14} onPress={() => { setGoalTxt(String(d.waterGoal)); setEdit(true); }} accessibilityLabel="Modifier l’objectif d’eau">
             <Txt size={12} color={t.ink2}>{'Objectif ' + L(d.waterGoal) + (custom ? ' (choisi)' : ' (30 ml par kg)') + ' · modifier'}</Txt>
           </Press>
         </View>

@@ -193,3 +193,14 @@ Décision de Mark (carte du 29/11/2026, 15:54 UTC) : « Oui : +20 points et +10 
 |---|---|---|---|---|---|
 | 13 | Toutes les missions du jour faites : action `daily_goal_completed` (+20 PF, une fois par jour, déjà dans le moteur et le SQL 0002) qui débloque la récompense `daily_goal` (+10 Fitcoins, clé par jour) | Fait, navigateur | `src/home/TodayModules.tsx` (déclenchement), `src/store/useGame.ts` (`completeMissions`), `src/store/useDaily.ts` (`missionsRewardDay`), `src/coach/today.ts` (`allMissionsDone`) | today.test (+4), fitcoins.test (une fois par jour, déjà couvert) | Playwright : 425 → 435 Fitcoins, message « Missions du jour terminées · +20 PF, +10 Fitcoins », pas rejoué après rechargement |
 | 13 | Gains quotidiens affichés : maximum 70 Fitcoins par jour (défi 50, repas 10, missions 10), phrase de règle mise à jour ; la carte Missions annonce la récompense | Fait | `src/economy/dailyEarnings.ts` | daily-earnings.test mis à jour | Non testé sur iPhone |
+
+## Lot 7a — Stabilisation, premier passage (branche `fitaia-2-0/lot-7-stabilisation`)
+
+Passage automatique des 39 écrans (export web, Playwright 390×844) : erreurs de page, écrans vides, zones tactiles trop petites.
+
+| Constat | Cause | Correction | Vérification |
+|---|---|---|---|
+| Le **running club** était encore visible (onglet Communauté, écran Forums) alors que Mark l'a retiré le 27/11/2026 | Il venait du travail forums du 26/11, jamais masqué | Drapeau `RUNNING_CLUB_ENABLED = false` (`src/community/models/forums.ts`) : section, carte et choix de ville masqués ; le modèle reste pour le retour prévu | forums.test (+1) ; page rendue sans « running club » |
+| **FitMatch, Confidentialité, Coup de pouce** : écran entièrement vide, sans bouton retour, pour une personne pas (ou plus) membre | `if (!me) return null` | Redirection vers l'onglet Communauté (qui propose de rejoindre) | Crawl : ces adresses mènent à /communaute |
+| « Personnaliser » (programmes) et « modifier » l'objectif d'eau : zone tactile de 16 px de haut | Texte seul | `hitSlop` de 14 px | Non mesurable dans le navigateur, à vérifier au doigt sur iPhone |
+| Aucune erreur JavaScript sur les 39 écrans, y compris identifiants inconnus (leçon, recette, résumé de séance, article) | — | — | Crawl |

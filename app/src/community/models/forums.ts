@@ -134,6 +134,10 @@ export const cityKey = (city: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+
+/** Running club RETIRÉ de l'app (décision de Mark du 27/11/2026) : il reviendra quand la Communauté aura assez de membres
+ * pour savoir dans quelles villes ils sont. Le modèle reste en place, l'interface ne le montre plus. */
+export const RUNNING_CLUB_ENABLED = false;
 export function runningForum(city: string): Forum {
   return {
     id: 'run_' + cityKey(city),

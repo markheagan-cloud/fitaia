@@ -64,7 +64,7 @@ function RoutineCard({ r, mine, onStart }: { r: Routine; mine: boolean; onStart:
       {r.note ? <Txt size={12} weight="semibold" color={t.dark ? V2.lime : '#3F5600'}>{r.note}</Txt> : null}
       <Txt size={12} color={t.ink2} numberOfLines={2}>{r.items.map((x) => exerciseName(x.exId)).join(' · ')}</Txt>
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        <Press haptic="none" onPress={() => router.push({ pathname: '/entrainement/programme', params: { id: r.id } })} accessibilityLabel={(mine ? 'Modifier ' : 'Personnaliser ') + r.name}>
+        <Press haptic="none" onPress={() => router.push({ pathname: '/entrainement/programme', params: { id: r.id } })} hitSlop={14} accessibilityLabel={(mine ? 'Modifier ' : 'Personnaliser ') + r.name}>
           <Txt size={12} weight="semibold" color={t.ink2}>{mine ? 'Modifier' : 'Personnaliser'}</Txt>
         </Press>
         {mine ? (
