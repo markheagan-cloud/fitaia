@@ -175,3 +175,12 @@ Non fait (module 06) : cycles et semaine allégée automatiques, adaptation du p
 | 19 | **Écran Rappels** (depuis Moi) : tout couper, défi du jour, rappel du soir, **bilan du dimanche**, heures réglables par 15 min, résumé exact « Ce que tu recevras » | Fait, navigateur | `app/rappels.tsx`, `src/store/useReminders.ts` (clé `fitaia-rappels`) | Playwright : réglages gardés après rechargement | Programmation réelle seulement sur iPhone (non testée) |
 | 19 | **Plage silencieuse** (22 h → 8 h par défaut) : un rappel qui y tombe est décalé à la fin, jamais perdu ; **regroupement** : deux rappels à moins d'une heure n'en font qu'un ; 3 par jour au maximum | Fait | `src/services/reminderPlan.ts` | 16 vérifications | |
 | 19 | Appui sur un rappel : ouvre le défi, l'accueil ou le bilan ; au lancement, rappels remis à jour sans redemander l'autorisation ; seuls les rappels FITAIA sont remplacés (le minuteur du mode cuisine n'est plus effacé, ce qui arrivait avant) | Codé, **non vérifié iPhone** | `src/services/reminders.ts`, `app/_layout.tsx` | tsc | Anciens rappels (versions précédentes) reconnus et remplacés |
+
+## Lot 5d — Apprendre (branche `fitaia-2-0/lot-5d-apprendre`)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 16 | **12 leçons de 2 à 3 minutes** en 4 thèmes (Bouger, Musculation, Nutrition, Récupération), chacune avec un point « À retenir » et **sa source citée** (OMS 2020, ANSES, Santé publique France / Manger Bouger, HAS, NSF, ACSM) ; avertissement « pas un avis médical » | Fait, navigateur | `src/learn/lessons.ts`, `app/apprendre/index.tsx`, `app/apprendre/[id].tsx` | 25 vérifications (`tests/learn.test.ts`) : sources, réponses valides, pas d'injonction à maigrir | Contenu rédigé à partir des repères publics, à relire par Mark |
+| 16 | **Mini-quiz** corrigé tout de suite avec l'explication, score, « Refaire le quiz » ; « J'ai lu » mène à la leçon suivante ; avancement par thème | Fait, navigateur | `src/store/useLearn.ts` (clé `fitaia-apprendre`) | Playwright : 1/2 au quiz, leçon lue gardée après rechargement | Aucun point ni récompense attaché (économie inchangée, lot 6) |
+| 16 | **Glossaire cherchable** (24 mots, recherche sans accents) | Fait | `src/learn/lessons.ts` | « serie » trouve Série en premier | |
+| — | Entrée « Apprendre » dans Moi | Fait | `app/(tabs)/perso.tsx` | capture 01 | Non testé sur iPhone |
