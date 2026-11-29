@@ -31,6 +31,8 @@ import { Icon, NEED_ICON, STATUS_ICON } from '@/community/components/icons';
 import type { IconName } from '@/community/components/icons';
 import { CR } from '@/community/routes';
 import { runningForum } from '@/community/models/forums';
+import { LeagueCard } from '@/community/components/LeagueCard';
+import { useLeague } from '@/community/hooks/useLeague';
 
 export default function CommunityHome() {
   const status = useCommunity((s) => s.status);
@@ -69,6 +71,7 @@ function Hub() {
   const updateMe = useCommunity((s) => s.updateMe);
   const points = useMyPoints();
   const now = useNow(30000);
+  const league = useLeague(engine, myId, now);
   // dernière visite AVANT celle-ci : sert au fil « depuis ta dernière visite » et au retour après absence
   const [prevVisit] = useState(() => useCommunity.getState().lastVisitAt);
   const [statusSheet, setStatusSheet] = useState(false);
@@ -202,6 +205,9 @@ function Hub() {
             <MainButton label="Trouver quelqu’un" onPress={() => router.push(CR.fitmatch)} />
           </View>
         </Animated.View>
+
+        {/* Ligue de la semaine : PF gagnés depuis lundi (serveur, ou démonstration signalée) */}
+        {league ? <LeagueCard rows={league} now={now} /> : null}
 
         {/* Aujourd'hui dans ta communauté (fini : 3 au maximum) */}
         <Animated.View entering={FadeInDown.delay(120).duration(300)} style={{ gap: 12 }}>

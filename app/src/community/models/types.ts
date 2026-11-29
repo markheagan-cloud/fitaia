@@ -141,6 +141,8 @@ export type CommunityProfile = {
   gender?: 'f' | 'm';
   /** Profil fictif servant aux essais : toujours signalé comme tel à l'écran. */
   demo?: boolean;
+  /** Ligue de la semaine : PF gagnés depuis lundi 0 h (Paris), fournis par le serveur (migration 0008). Absent sinon. */
+  weekPoints?: number;
 };
 
 export type FriendStatus = 'en_attente' | 'accepte' | 'refuse';

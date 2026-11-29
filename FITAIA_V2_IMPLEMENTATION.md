@@ -139,3 +139,13 @@ Non fait (lot 3b, demande l'iPhone) : nouveaux exercices caméra (fentes, squats
 
 Décision de Mark attendue (carte posée le 29/11) : garder ce rangement ou revenir aux onglets d'avant. Le changement est réversible (un seul PR).
 Suite (lot 4b) : ligue de la semaine et fil en direct dans l'onglet Communauté (travail du 27/11 jamais fusionné, à refaire sur la base actuelle).
+
+## Lot 4b — Ligue de la semaine (branche `fitaia-2-0/lot-4b-ligue`, posée sur le lot 4a)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 11 | **Ligue de la semaine** dans l'onglet Communauté : 5 premiers + ma place, écart avec la place au-dessus en actions concrètes, fin dimanche minuit (Paris), écran « Tout voir » | Fait, navigateur (mode démonstration) | `src/community/services/league.ts`, `LeagueCard.tsx`, `hooks/useLeague.ts`, `app/communaute/classement.tsx` | 22 vérifications + Playwright (séance de 35 min → « Toi 15 PF » dans la ligue) | Profils de démo signalés « Simulé » et « Profil de démonstration » ; ma ligne = mes vrais PF |
+| 11 | **Serveur** : PF de la semaine calculés à partir du point de départ du lundi, non modifiable par le téléphone, bornés à 3000, mêmes masquages que la carte publique (blocage, profil caché) | Fait, testé sur PostgreSQL 16 local | `supabase/migrations/0008_ligue_semaine.sql` | 14 vérifications SQL + les 5 suites existantes OK | **Non déployé** sur le projet Supabase en ligne ; sans lui la ligue est masquée en mode serveur (rien d'inventé) |
+
+Règles : on classe des actions (PF), jamais des kilos ; personne ne descend de division ni ne perd quoi que ce soit.
+Non fait : fil en direct des exploits (« Nassim vient de finir 20 pompes ») et réactions en temps réel, pastille non lus sur l'onglet.

@@ -107,3 +107,13 @@ Contre le vrai serveur, deux comptes réels créés puis supprimés :
 ```
 SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=<clé publique> node scripts/e2e-serveur.js
 ```
+
+## Ligue de la semaine (FITAIA 2.0, lot 4b) — `migrations/0008_ligue_semaine.sql`
+**Prête, NON déployée.** Ajoute à chaque profil le point de départ de la semaine (`league_week`, `league_base`, jamais
+modifiables par le téléphone) ; `sync_my_points` le pose au premier envoi de la semaine (lundi 0 h, Paris) ; la carte
+publique gagne une colonne en fin de liste, `week_points` (PF gagnés depuis lundi, bornés à 3000). Les versions de
+l'app déjà publiées continuent de marcher (colonne en plus ignorée). Sans cette migration, l'app masque la ligue.
+```
+createdb t && psql -d t -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_community.sql -f supabase/migrations/0003_community_daily.sql -f supabase/migrations/0004_forums.sql -f supabase/migrations/0005_forums_reponses_reactions.sql -f supabase/migrations/0006_mise_en_ligne.sql -f supabase/migrations/0008_ligue_semaine.sql -f supabase/tests/community_test.sql -f supabase/tests/community_daily_test.sql -f supabase/tests/forums_test.sql -f supabase/tests/forums_reponses_test.sql -f supabase/tests/mise_en_ligne_test.sql -f supabase/tests/ligue_semaine_test.sql
+```
+Résultat attendu : les 5 suites précédentes OK puis `TESTS SQL LIGUE DE LA SEMAINE OK` (14 vérifications).
