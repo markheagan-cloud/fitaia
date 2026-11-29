@@ -78,6 +78,12 @@ function Root() {
         <Stack.Screen name="cuisine/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="frigo" options={{ animation: 'slide_from_bottom', gestureEnabled: true }} />
         <Stack.Screen name="corps" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="entrainement/index" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+        <Stack.Screen name="entrainement/seance" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="entrainement/exercices" options={{ animation: 'slide_from_bottom', gestureEnabled: true }} />
+        <Stack.Screen name="entrainement/exercice/[id]" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+        <Stack.Screen name="entrainement/stats" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+        <Stack.Screen name="entrainement/resume/[id]" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
         <Stack.Screen name="communaute/index" />
         <Stack.Screen name="communaute/fitmatch" />
         <Stack.Screen name="communaute/messages" />
