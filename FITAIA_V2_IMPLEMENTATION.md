@@ -32,7 +32,7 @@ Point de départ vérifié : `tsc` sans erreur, 42 suites de tests OK.
 | Module | Existant | À améliorer | À créer | Statut |
 |---|---|---|---|---|
 | 01 Aujourd'hui | Accueil (perso, anneaux, calories, coach, montre) | — | Moments de la journée, eau, sommeil, récupération, missions, séance du jour, semaine, conseil, repos, ordre des modules | **Lot 1 fait (navigateur)** |
-| 02 Nutrition | Scanner, code-barres, recherche, manuel | Correction des portions par aliment | Favoris, doublon, repas perso, fibres, calendrier, moyennes, export, hors ligne | Lot 2 |
+| 02 Nutrition | Scanner, code-barres, recherche, manuel | Correction des portions par aliment | Favoris, doublon, repas perso, fibres, calendrier, moyennes, export, hors ligne | **Lot 2b fait (navigateur)** |
 | 03 Recettes | 28 recettes, cuisine, frigo | Portions, macros auto | Planificateur 7 jours, liste de courses, « Je la mange » | Lot 2 |
 | 04 Musculation | Carnet complet de base | — | Démonstrations visuelles (assets licenciés à trouver), 150 exercices (106 aujourd'hui) | **Lot 2a fait (navigateur)** |
 | 05 Caméra | Pompes, squats, gainage | Test iPhone | Fentes, jumping jacks, etc. (chaque exercice testé) | Lot 3 |
@@ -83,3 +83,19 @@ Dépendances externes : aucune nouvelle. Blocages : test iPhone (build TestFligh
 | 04 | **Calendrier des séances** (mois, jours marqués, ouvre le résumé) | Fait, navigateur | `src/training/calendar.tsx` | Playwright | |
 
 Non fait dans ce lot (reste au module 04) : chronomètre d'exercice intégré aux séries « durée », partage d'une séance (lot Communauté), images de démonstration.
+
+## Lot 2b — Nutrition, journal (branche `fitaia-2/lot-2b-nutrition`, empilée sur le lot 2a)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 02 | **Fibres** : lues sur Open Food Facts (`fiber_100g`), proportionnelles à la portion ; champ facultatif en saisie. Inconnues = absentes, jamais comptées 0 | Fait, navigateur | `src/services/food.ts`, `ManualMealSheet.tsx`, `content.ts` | 2 vérifications + Playwright | Le total du jour signale « partiel » si certains repas n'en ont pas |
+| 02 | **Moments du repas** (petit-déj, déjeuner, collation, dîner) déduits de l'heure, modifiables | Fait, navigateur | `src/nutrition/journal.ts` | 6 vérifications | |
+| 02 | **Journal de n'importe quel jour** (60 jours gardés), semaine en barres, totaux face aux objectifs, repas groupés par moment | Fait, navigateur | `app/nutrition/journal.tsx` | Playwright | Ouvert depuis le Scanner (« Tout le journal ») |
+| 02 | **Repas oublié** noté après coup sur un jour passé : aucun crédit, aucun défi (pas de triche possible sur l'économie) | Fait, navigateur | `useGame.addMealOn` | Playwright : gardé après rechargement | |
+| 02 | **Favoris**, **habitudes** (repas notés 2 fois ou plus), **refaire** un repas (passe par la validation normale) | Fait, navigateur | `src/store/useNutrition.ts` (clé `fitaia-nutrition`), `scanner.tsx` | 3 vérifications + Playwright | |
+| 02 | **Moyennes** 7 / 30 jours sur les jours réellement notés (un jour vide ne compte pas comme 0) | Fait, navigateur | `journal.ts average` | 4 vérifications | |
+| 02 | **Objectifs réglables** : calories, protéines, glucides, lipides, fibres ; contrôle de cohérence macros ↔ calories ; repères par défaut | Fait, navigateur | `GoalsSheet`, `goalsOf` | 4 vérifications + Playwright | L'accueil et le coach utilisent les objectifs réglés |
+| 02 | **Export CSV** (« ; », Excel/Numbers FR) : partage iOS, téléchargement sur le web | Fait, navigateur | `toCsv` | 8 vérifications + fichier téléchargé lu | Partage iOS non testé sur iPhone |
+
+Règles de sécurité appliquées : aucun message ne félicite de manger moins ; l'écart à l'objectif est donné en chiffres (« Il reste… », « … au-dessus de l'objectif ») ; les objectifs portent la mention « pas un avis médical ».
+Non fait dans ce lot (lot 2c) : planificateur de repas 7 jours, liste de courses, macros des recettes dans le planificateur (module 03).

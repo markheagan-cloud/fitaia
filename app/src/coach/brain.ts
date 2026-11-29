@@ -28,6 +28,8 @@ export type CoachContext = {
   targetKg: number;
   tier: { current: number; toNext: number; remaining: number; reached: boolean };
   autoGoal: boolean;
+  /** Objectifs de macros réglés par l'utilisateur (sinon les repères RULES). */
+  macros?: { p: number; g: number; l: number };
   hour: number; // heure locale 0–23
 };
 
@@ -46,7 +48,7 @@ export function weeklyAverage(weights: WeightEntry[]): { now: number; before: nu
 
 function soir(c: CoachContext): string {
   const remaining = c.goal - c.eaten;
-  const protLeft = Math.max(0, RULES.proteinGoal - c.p);
+  const protLeft = Math.max(0, (c.macros?.p ?? RULES.proteinGoal) - c.p);
   if (remaining > 650)
     return `Il te reste ${fmt(remaining)} kcal et ${fmt(protLeft)} g de protéines à aller chercher. Idée : pavé de saumon, légumes rôtis, 80 g de riz complet. Environ 550 kcal, 38 g de protéines.`;
   if (remaining > 350)
@@ -78,16 +80,16 @@ function credits(c: CoachContext): string {
 export function coachAnswer(c: CoachContext, question: string): string {
   const q = n(question);
   const remaining = c.goal - c.eaten;
-  const protLeft = Math.max(0, RULES.proteinGoal - c.p);
+  const protLeft = Math.max(0, (c.macros?.p ?? RULES.proteinGoal) - c.p);
 
   if (/stagn|plateau|bouge pas|descend pas|poids|balance|pes[ée]/.test(q)) return poids(c);
   if (/ce soir|diner|dîner|manger|repas|midi|dejeuner|petit[- ]dej|collation|gouter/.test(q)) return soir(c);
   if (/lipide|glucide|gras|sucre|macro/.test(q))
-    return `Aucun n’est « meilleur » : ton corps a besoin des deux.\n\nLipides (9 kcal/g) : hormones, vitamines A, D, E, K, satiété. Vise ≈ 30 % de tes calories, surtout huile d’olive, noix, poissons gras. Aujourd’hui : ${c.l} g sur ${RULES.fatGoal}.\n\nGlucides (4 kcal/g) : carburant des séances, complets et riches en fibres. Aujourd’hui : ${c.g} g sur ${RULES.carbsGoal}.\n\nLa vraie priorité pour ton objectif reste les protéines : ${c.p} g sur ${RULES.proteinGoal} aujourd’hui.`;
+    return `Aucun n’est « meilleur » : ton corps a besoin des deux.\n\nLipides (9 kcal/g) : hormones, vitamines A, D, E, K, satiété. Vise ≈ 30 % de tes calories, surtout huile d’olive, noix, poissons gras. Aujourd’hui : ${c.l} g sur ${(c.macros?.l ?? RULES.fatGoal)}.\n\nGlucides (4 kcal/g) : carburant des séances, complets et riches en fibres. Aujourd’hui : ${c.g} g sur ${(c.macros?.g ?? RULES.carbsGoal)}.\n\nLa vraie priorité pour ton objectif reste les protéines : ${c.p} g sur ${(c.macros?.p ?? RULES.proteinGoal)} aujourd’hui.`;
   if (/prot[ée]ine/.test(q))
     return protLeft > 0
-      ? `Il te manque ${fmt(protLeft)} g de protéines aujourd’hui (${c.p} sur ${RULES.proteinGoal}). Les plus simples : 150 g de blanc de poulet (31 g), un skyr (16 g), 2 œufs (13 g), une boîte de thon (23 g). Répartis-les sur 3 repas, ton corps les utilise mieux.`
-      : `Objectif protéines atteint : ${c.p} g sur ${RULES.proteinGoal}. Tu peux garder le reste du budget pour des légumes et des féculents complets.`;
+      ? `Il te manque ${fmt(protLeft)} g de protéines aujourd’hui (${c.p} sur ${(c.macros?.p ?? RULES.proteinGoal)}). Les plus simples : 150 g de blanc de poulet (31 g), un skyr (16 g), 2 œufs (13 g), une boîte de thon (23 g). Répartis-les sur 3 repas, ton corps les utilise mieux.`
+      : `Objectif protéines atteint : ${c.p} g sur ${(c.macros?.p ?? RULES.proteinGoal)}. Tu peux garder le reste du budget pour des légumes et des féculents complets.`;
   if (/calorie|budget|combien.*(reste|manger)|kcal/.test(q))
     return remaining >= 0
       ? `Budget du jour : ${fmt(c.goal)} kcal (dont ${fmt(c.burned)} gagnées par tes défis). Mangé : ${fmt(c.eaten)}. Il te reste ${fmt(remaining)} kcal.${c.autoGoal ? ' Ce budget vient de ton profil (métabolisme × activité − déficit), il bouge avec ton poids.' : ' Ce budget est réglé à la main dans Mon profil.'}`
@@ -108,5 +110,5 @@ export function coachAnswer(c: CoachContext, question: string): string {
       ? `Objectif atteint (${fmtKg(c.targetKg)} kg). Prochaine étape : le maintien, et tes stats continuent de monter avec les défis.`
       : `Palier ${c.tier.current} sur 5. Encore ${fmtKg(c.tier.toNext)} kg pour le suivant, ${fmtKg(c.tier.remaining)} kg jusqu’à ${fmtKg(c.targetKg)}. À ton rythme, chaque semaine compte.`;
   if (/bonjour|salut|hello|coucou/.test(q)) return c.hour < 12 ? 'Salut. Objectif du matin : un repas enregistré et le défi du jour. Je suis là si tu as une question.' : 'Salut. Dis-moi ce que tu as mangé ou lance le défi du jour, je te suis.';
-  return `Je peux t’aider sur : quoi manger ce soir, tes protéines, ton budget calorique, ton poids et tes paliers, les défis et les crédits. Aujourd’hui : ${fmt(remaining)} kcal restantes, ${c.p} g de protéines sur ${RULES.proteinGoal}.`;
+  return `Je peux t’aider sur : quoi manger ce soir, tes protéines, ton budget calorique, ton poids et tes paliers, les défis et les crédits. Aujourd’hui : ${fmt(remaining)} kcal restantes, ${c.p} g de protéines sur ${(c.macros?.p ?? RULES.proteinGoal)}.`;
 }

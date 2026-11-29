@@ -18,6 +18,8 @@ import { LegacyEconomy, useEco } from './useEco';
 import type { SelfActionType } from '@/progression/types';
 import { CharacterSheet, DEFAULT_SHEET } from '@/data/character';
 import { coachAnswer } from '@/coach/brain';
+import { goalsOf } from '@/nutrition/journal';
+import { useNutrition } from '@/store/useNutrition';
 import { DEFAULT_PROFILE, Profile, WeightEntry, currentWeight, dailyGoal, logWeight, minGoal, stats as computeStats, tiers } from './profile';
 
 export type ToastKind = 'ok' | 'bad';
@@ -95,11 +97,14 @@ type Actions = {
   doScan: () => void;
   nextMeal: () => void;
   setCustomMeal: (m: Meal | null) => void;
-  addMeal: () => void;
-  /** Modifie un repas du jour (nom, calories, macros) ; les totaux suivent. */
-  updateMeal: (id: string, patch: Partial<Pick<MealEntry, 'name' | 'kcal' | 'p' | 'g' | 'l' | 'score' | 'at'>>) => void;
-  /** Retire un repas du jour (les points déjà accordés restent : ils sont plafonnés par jour côté serveur). */
-  removeMeal: (id: string) => void;
+  /** Ajoute le repas préparé au journal du jour. `slot` : moment choisi (sinon déduit de l'heure). */
+  addMeal: (slot?: MealEntry['slot']) => void;
+  /** Note un repas oublié sur un jour passé (60 jours max) : aucun crédit, aucun défi, il compte seulement au journal. */
+  addMealOn: (day: string, meal: Meal, slot: NonNullable<MealEntry['slot']>) => boolean;
+  /** Modifie un repas (du jour par défaut, ou du jour `day`) ; les totaux du jour suivent. */
+  updateMeal: (id: string, patch: Partial<Pick<MealEntry, 'name' | 'kcal' | 'p' | 'g' | 'l' | 'score' | 'at' | 'fib' | 'slot'>>, day?: string) => void;
+  /** Retire un repas (du jour par défaut). Les points déjà accordés restent : ils sont plafonnés par jour côté serveur. */
+  removeMeal: (id: string, day?: string) => void;
   doSelfie: (onDone: () => void) => void;
   completeExtra: (id: string) => boolean;
   setAvatar: (a: { uri: string; outfit: string; createdAt: number } | null) => void;
@@ -168,6 +173,7 @@ function answer(S: GameState, q: string): string {
       targetKg: S.profile.targetKg,
       tier: tiers(S.profile, S.weights),
       autoGoal: S.profile.autoGoal,
+      macros: goalsOf(0, useNutrition.getState().goals),
       hour: new Date().getHours(),
     },
     q,
@@ -360,7 +366,7 @@ export const useGame = create<GameState>()(
         doScan: () => set({ scanned: true, customMeal: null }),
         nextMeal: () => set((s) => ({ mealIdx: (s.mealIdx + 1) % MEALS.length, customMeal: null })),
         setCustomMeal: (m) => set({ customMeal: m, scanned: !!m }),
-        addMeal: () => {
+        addMeal: (slot) => {
           const S = get();
           // seul un vrai repas (recherche, code-barres, saisie) entre au journal : les exemples ne comptent jamais
           if (!S.customMeal) {
@@ -369,7 +375,7 @@ export const useGame = create<GameState>()(
           }
           const meal = S.customMeal;
           const k = dayKey();
-          const entry: MealEntry = { ...meal, id: uid(), at: Date.now() };
+          const entry: MealEntry = { ...meal, id: uid(), at: Date.now(), ...(slot ? { slot } : {}) };
           const today = [...(S.meals[k] ?? []), entry];
           set({
             ...dayTotals(today),
@@ -386,24 +392,39 @@ export const useGame = create<GameState>()(
           if (mealsDefi && mealsToday >= mealsDefi.target) setTimeout(() => get().completeExtra(mealsDefi.id), 3000);
         },
 
-        updateMeal: (id, patch) => {
+        addMealOn: (day, meal, slot) => {
           const S = get();
           const k = dayKey();
-          const today = (S.meals[k] ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m));
-          set({ ...dayTotals(today), meals: { ...S.meals, [k]: today } });
+          if (day === k || day > k || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+          const oldest = dayKey(new Date(Date.now() - 59 * 86400000));
+          if (day < oldest || !meal.name.trim() || meal.kcal <= 0) return false;
+          const [y, mo, d] = day.split('-').map(Number);
+          const hour = slot === 'petit-dej' ? 8 : slot === 'dejeuner' ? 12 : slot === 'diner' ? 20 : 16;
+          const entry: MealEntry = { ...meal, id: 'tard-' + uid(), at: new Date(y, mo - 1, d, hour, 30).getTime(), slot };
+          set({ meals: pruneMeals({ ...S.meals, [day]: [...(S.meals[day] ?? []), entry] }) });
+          return true;
         },
-        removeMeal: (id) => {
+        updateMeal: (id, patch, day) => {
           const S = get();
-          const k = dayKey();
+          const k = day ?? dayKey();
+          const list = (S.meals[k] ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m));
+          set({ ...(k === dayKey() ? dayTotals(list) : {}), meals: { ...S.meals, [k]: list } });
+        },
+        removeMeal: (id, day) => {
+          const S = get();
+          const k = day ?? dayKey();
           const list = S.meals[k] ?? [];
-          if (!list.some((m) => m.id === id)) return;
-          const today = list.filter((m) => m.id !== id);
+          const gone = list.find((m) => m.id === id);
+          if (!gone) return;
+          const rest = list.filter((m) => m.id !== id);
+          // un repas noté après coup (« tard- ») n'a jamais compté dans les totaux de repas ni l'historique
+          const counted = !gone.id.startsWith('tard-');
           const prev = S.history[k];
           set({
-            ...dayTotals(today),
-            meals: { ...S.meals, [k]: today },
-            mealsTotal: Math.max(0, S.mealsTotal - 1),
-            history: prev ? { ...S.history, [k]: { ...prev, meals: Math.max(0, prev.meals - 1) } } : S.history,
+            ...(k === dayKey() ? dayTotals(rest) : {}),
+            meals: { ...S.meals, [k]: rest },
+            mealsTotal: counted ? Math.max(0, S.mealsTotal - 1) : S.mealsTotal,
+            history: counted && prev ? { ...S.history, [k]: { ...prev, meals: Math.max(0, prev.meals - 1) } } : S.history,
           });
         },
 

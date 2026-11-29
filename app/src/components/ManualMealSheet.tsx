@@ -6,17 +6,21 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { LIME, OBSIDIAN, RED, AMBER, motion, shadow } from '@/theme/tokens';
 import { useGame } from '@/store/useGame';
 import type { Meal, MealEntry } from '@/data/content';
-import { mealScore } from '@/store/economy';
+import { dayKey, mealScore } from '@/store/economy';
+import { SLOTS, SLOT_LABEL, slotOf, type MealSlot } from '@/nutrition/journal';
 import { Press } from './Press';
 import { Txt, Display } from './Txt';
 import { CloseIcon } from './Icons';
 
 const ease = Easing.bezier(motion.bezier[0], motion.bezier[1], motion.bezier[2], motion.bezier[3]);
 
-/** `edit` : repas du journal à corriger (sinon, saisie d'un nouveau repas). */
-type Props = { visible: boolean; onClose: () => void; edit?: MealEntry | null; prefill?: Meal | null };
+/**
+ * `edit` : repas du journal à corriger (sinon, saisie d'un nouveau repas). `day` : jour du journal concerné ; un jour passé
+ * sans `edit` note directement un repas oublié (sans crédit).
+ */
+type Props = { visible: boolean; onClose: () => void; edit?: MealEntry | null; prefill?: Meal | null; day?: string };
 
-function Field({ label, value, onChange, unit, keyboard = 'numeric', autoFocus }: { label: string; value: string; onChange: (v: string) => void; unit?: string; keyboard?: 'numeric' | 'default'; autoFocus?: boolean }) {
+function Field({ label, value, onChange, unit, keyboard = 'numeric', autoFocus, placeholder }: { label: string; value: string; onChange: (v: string) => void; unit?: string; keyboard?: 'numeric' | 'default'; autoFocus?: boolean; placeholder?: string }) {
   const t = useTheme();
   return (
     <View style={{ gap: 6, flex: 1 }}>
@@ -28,7 +32,7 @@ function Field({ label, value, onChange, unit, keyboard = 'numeric', autoFocus }
           onChangeText={onChange}
           keyboardType={keyboard}
           autoFocus={autoFocus}
-          placeholder={keyboard === 'numeric' ? '0' : 'Ex. : poulet, riz, brocolis'}
+          placeholder={placeholder ?? (keyboard === 'numeric' ? '0' : 'Ex. : poulet, riz, brocolis')}
           placeholderTextColor={t.ink2}
           style={[styles.inputText, { color: t.ink }]}
         />
@@ -39,7 +43,7 @@ function Field({ label, value, onChange, unit, keyboard = 'numeric', autoFocus }
 }
 
 /** Saisie manuelle d'un repas (nom, calories, macros → score) ou correction d'un repas déjà au journal. */
-export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
+export function ManualMealSheet({ visible, onClose, edit, prefill, day }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const setCustomMeal = useGame((s) => s.setCustomMeal);
@@ -50,6 +54,9 @@ export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
   const [p, setP] = useState('');
   const [g, setG] = useState('');
   const [l, setL] = useState('');
+  const [fib, setFib] = useState('');
+  const [slot, setSlot] = useState<MealSlot>('dejeuner');
+  const past = !!day && day !== dayKey();
   // à chaque ouverture : champs vides pour un nouveau repas, valeurs actuelles pour une correction
   // (réglé pendant le rendu quand la feuille s'ouvre, sans effet en cascade)
   const openKey = visible ? (edit ? 'edit:' + edit.id + ':' + edit.kcal : prefill ? 'pre:' + prefill.name + ':' + prefill.kcal : 'new') : null;
@@ -63,11 +70,15 @@ export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
       setP(src ? String(src.p) : '');
       setG(src ? String(src.g) : '');
       setL(src ? String(src.l) : '');
+      setFib(src?.fib != null ? String(src.fib) : '');
+      setSlot(edit ? slotOf(edit) : 'dejeuner');
     }
   }
 
   const n = (v: string) => Math.max(0, Math.round(Number(v.replace(',', '.')) || 0));
   const K = n(kcal), P = n(p), G = n(g), L = n(l);
+  // fibres : champ vide = inconnues (jamais comptées comme 0)
+  const F = fib.trim() === '' ? undefined : n(fib);
   const valid = name.trim().length > 0 && K > 0;
   const score = useMemo(() => (K > 0 ? mealScore(K, P, G, L) : 0), [K, P, G, L]);
   const scoreColor = score >= 70 ? LIME : score >= 50 ? AMBER : RED;
@@ -75,12 +86,12 @@ export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
   const submit = () => {
     if (!valid) return;
     if (edit) {
-      updateMeal(edit.id, { name: name.trim(), kcal: K, p: P, g: G, l: L, score });
+      updateMeal(edit.id, { name: name.trim(), kcal: K, p: P, g: G, l: L, score, fib: F, slot }, day);
       say(name.trim() + ' corrigé', 'ok');
       onClose();
       return;
     }
-    setCustomMeal({
+    const meal: Meal = {
       name: name.trim(),
       kcal: K,
       p: P,
@@ -89,8 +100,13 @@ export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
       score,
       items: prefill ? prefill.items : [name.trim(), K + ' kcal', P + ' g de protéines'],
       origin: prefill?.origin ?? 'manual',
-    });
-    setName(''); setKcal(''); setP(''); setG(''); setL('');
+      ...(F != null ? { fib: F } : {}),
+    };
+    if (past && day) {
+      if (useGame.getState().addMealOn(day, meal, slot)) say(meal.name + ' noté au journal', 'ok');
+      else say('Jour trop ancien pour le journal', 'bad');
+    } else setCustomMeal(meal);
+    setName(''); setKcal(''); setP(''); setG(''); setL(''); setFib('');
     onClose();
   };
 
@@ -105,7 +121,7 @@ export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
           <View style={styles.grabWrap}><View style={[styles.grab, { backgroundColor: t.track }]} /></View>
           <View style={styles.head}>
             <View style={{ flex: 1, gap: 1 }}>
-              <Display size={20}>{edit || prefill ? 'Corriger le repas' : 'Écrire mon repas'}</Display>
+              <Display size={20}>{edit || prefill ? 'Corriger le repas' : past ? 'Repas oublié' : 'Écrire mon repas'}</Display>
               <Txt size={12} color={t.ink2}>Les valeurs sont sur l’emballage ou l’appli du restaurant</Txt>
             </View>
             <Press accessibilityLabel="Fermer" onPress={onClose} style={[styles.close, { backgroundColor: t.surf }, shadow.sm]}>
@@ -120,6 +136,19 @@ export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
               <Field label="Glucides" value={g} onChange={setG} unit="g" />
               <Field label="Lipides" value={l} onChange={setL} unit="g" />
             </View>
+            <Field label="Fibres (si tu les connais)" value={fib} onChange={setFib} unit="g" placeholder="Laisse vide si inconnu" />
+            {edit || past ? (
+              <View style={{ gap: 6 }}>
+                <Txt size={12} color={t.ink2}>Moment du repas</Txt>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {SLOTS.map((x) => (
+                    <Press key={x} accessibilityRole="radio" accessibilityState={{ selected: slot === x }} accessibilityLabel={SLOT_LABEL[x]} onPress={() => setSlot(x)} style={[styles.slot, { borderColor: slot === x ? LIME : t.line, backgroundColor: slot === x ? LIME : 'transparent' }]}>
+                      <Txt size={12} weight="semibold" numberOfLines={1} color={slot === x ? OBSIDIAN : t.ink}>{x === 'petit-dej' ? 'Petit-déj' : SLOT_LABEL[x]}</Txt>
+                    </Press>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             <View style={[styles.scoreRow, { backgroundColor: t.surf }]}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt size={13} weight="bold">Score estimé</Txt>
@@ -130,7 +159,7 @@ export function ManualMealSheet({ visible, onClose, edit, prefill }: Props) {
               </View>
             </View>
             <Press haptic="medium" disabled={!valid} onPress={submit} style={[styles.primary, { backgroundColor: valid ? LIME : '#5A5D63' }, shadow.btn]}>
-              <Txt size={16} weight="bold" color={OBSIDIAN}>{edit ? 'Enregistrer' : 'Analyser ce repas'}</Txt>
+              <Txt size={16} weight="bold" color={OBSIDIAN}>{edit ? 'Enregistrer' : past ? 'Noter ce repas' : 'Analyser ce repas'}</Txt>
             </Press>
           </ScrollView>
         </Animated.View>
@@ -151,5 +180,6 @@ const styles = StyleSheet.create({
   inputText: { flex: 1, minWidth: 0, fontSize: 15, fontFamily: 'DMSans_400Regular' },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14 },
   score: { width: 52, height: 52, borderRadius: 999, borderWidth: 5, alignItems: 'center', justifyContent: 'center' },
+  slot: { flex: 1, height: 38, paddingHorizontal: 4, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   primary: { height: 54, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
 });

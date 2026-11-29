@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { recentMeals } from '@/coach/recentMeals';
+import { frequentMeals, mealKey } from '@/nutrition/journal';
+import { useNutrition } from '@/store/useNutrition';
 import { useTheme } from '@/theme/ThemeProvider';
 import { LIME, OBSIDIAN, RED, AMBER, alert, shadow, screenAccent } from '@/theme/tokens';
 import { CUR_NAMES, MEALS, ORIGIN_LABEL, fmt } from '@/data/content';
@@ -16,7 +18,7 @@ import { CoachAvatar } from '@/components/CoachAvatar';
 import { ManualMealSheet } from '@/components/ManualMealSheet';
 import { MealJournal } from '@/components/MealJournal';
 import { RecipeSuggestions } from '@/components/RecipeSuggestions';
-import type { MealEntry } from '@/data/content';
+import type { Meal, MealEntry } from '@/data/content';
 import { FoodSearch, PortionPicker } from '@/components/FoodSearch';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { Food, fetchBarcode, toMeal } from '@/services/food';
@@ -39,7 +41,13 @@ export default function Scanner() {
   const { scanned, mealIdx, customMeal, doScan, nextMeal, addMeal, setCustomMeal, say } = useGame();
   const mealCoins = useDailyCoins('daily_meal');
   const allMeals = useGame((x) => x.meals);
-  const recents = React.useMemo(() => recentMeals(allMeals), [allMeals]);
+  const favorites = useNutrition((x) => x.favorites);
+  const frequent = React.useMemo(() => frequentMeals(allMeals, 6), [allMeals]);
+  // les récents déjà affichés en favori ou en habitude ne sont pas répétés
+  const recents = React.useMemo(() => {
+    const shown = new Set([...favorites, ...frequent].map(mealKey));
+    return recentMeals(allMeals, 10).filter((m) => !shown.has(mealKey(m))).slice(0, 6);
+  }, [allMeals, favorites, frequent]);
   const [manual, setManual] = useState(false);
   const [editing, setEditing] = useState<MealEntry | null>(null);
   const [mode, setMode] = useState<Mode>('idle');
@@ -249,20 +257,11 @@ export default function Scanner() {
           <Press onPress={doScan} style={{ alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 10 }}>
             <Txt size={12} color={t.ink2}>Voir un exemple de repas</Txt>
           </Press>
-          {recents.length ? (
-            <View style={{ gap: 8 }}>
-              <Txt size={16} weight="bold" color={screenAccent(t, 'scan')}>Refaire un repas</Txt>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {recents.map((m) => (
-                  <Press key={m.name + m.kcal} haptic="medium" accessibilityLabel={'Refaire ' + m.name} onPress={() => setCustomMeal(m)} style={{ borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.surf, paddingVertical: 8, paddingHorizontal: 12, maxWidth: '100%' }}>
-                    <Txt size={13} weight="semibold" numberOfLines={1}>{m.name} · {fmt(m.kcal)} kcal</Txt>
-                  </Press>
-                ))}
-              </View>
-            </View>
-          ) : null}
+          <QuickMeals title="Mes favoris" meals={favorites} onPick={setCustomMeal} />
+          <QuickMeals title="Tes habitudes" meals={frequent} onPick={setCustomMeal} />
+          <QuickMeals title="Refaire un repas" meals={recents} onPick={setCustomMeal} />
           <RecipeSuggestions />
-          <MealJournal onEdit={(m) => { setEditing(m); setManual(true); }} />
+          <MealJournal onEdit={(m) => { setEditing(m); setManual(true); }} onOpen={() => router.push('/nutrition/journal')} />
         </>
       ) : (
         <Animated.View entering={FadeIn.duration(300)}>
@@ -326,6 +325,27 @@ export default function Scanner() {
       )}
       <ManualMealSheet visible={manual} edit={editing} onClose={() => { setManual(false); setEditing(null); }} />
     </Screen>
+  );
+}
+
+/** Une rangée de repas à refaire d'un geste (favoris, habitudes, récents). Rien si la liste est vide. */
+function QuickMeals({ title, meals, onPick }: { title: string; meals: (Meal & { times?: number })[]; onPick: (m: Meal) => void }) {
+  const t = useTheme();
+  if (!meals.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt size={16} weight="bold" color={screenAccent(t, 'scan')}>{title}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {meals.map((m) => {
+          const { times, ...meal } = m;
+          return (
+            <Press key={m.name + m.kcal} haptic="medium" accessibilityLabel={'Refaire ' + m.name + (times ? ', noté ' + times + ' fois' : '')} onPress={() => onPick(meal)} style={{ borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.surf, paddingVertical: 8, paddingHorizontal: 12, maxWidth: '100%' }}>
+              <Txt size={13} weight="semibold" numberOfLines={1}>{m.name + ' · ' + fmt(m.kcal) + ' kcal' + (times ? ' · ×' + times : '')}</Txt>
+            </Press>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
