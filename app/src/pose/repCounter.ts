@@ -220,25 +220,31 @@ export class PlankTimer {
   private lastTs: number | null = null;
   private badSince: number | null = null;
   private done = false;
+  private started = false;
 
   constructor(private targetSec: number) {}
 
   reset() {
-    this.held = 0; this.lastTs = null; this.badSince = null; this.done = false;
+    this.held = 0; this.lastTs = null; this.badSince = null; this.done = false; this.started = false;
   }
 
   update(p: Pose, ts: number): PlankEvent[] {
     if (this.done) return [];
     const pts = [p.shoulder, p.hip, p.ankle];
     const visible = pts.every((q) => q.c >= THRESH.minConfidence);
-    const aligned = visible && alignmentDeviation(p) <= PLANK.alignMaxDeg;
+    // debout bien droit, le corps est aussi « aligné » : le gainage exige d'être allongé (pas plus de 40° de l'horizontale)
+    const lying = visible && bodyTilt(p) <= THRESH.plankMaxTilt;
+    const aligned = lying && alignmentDeviation(p) <= PLANK.alignMaxDeg;
     const dt = this.lastTs == null ? 0 : Math.max(0, Math.min(200, ts - this.lastTs));
     this.lastTs = ts;
     let ok = aligned;
-    if (aligned) this.badSince = null;
-    else {
+    if (aligned) {
+      this.badSince = null;
+      this.started = true;
+    } else {
       if (this.badSince == null) this.badSince = ts;
-      ok = ts - this.badSince < PLANK.graceMs; // tolérance courte
+      // tolérance courte, seulement une fois le gainage commencé (sinon on compterait du temps debout)
+      ok = this.started && ts - this.badSince < PLANK.graceMs;
     }
     if (ok) this.held += dt;
     const seconds = Math.floor(this.held / 1000);
@@ -246,6 +252,6 @@ export class PlankTimer {
       this.done = true;
       return [{ type: 'done', seconds }];
     }
-    return [{ type: 'hold', seconds, ok, reason: !visible ? 'Je ne vois pas tout ton corps.' : !aligned ? 'Remonte les hanches, corps aligné.' : undefined }];
+    return [{ type: 'hold', seconds, ok, reason: !visible ? 'Je ne vois pas tout ton corps.' : !lying ? 'Mets-toi en position de gainage, allongé.' : !aligned ? 'Remonte les hanches, corps aligné.' : undefined }];
   }
 }

@@ -148,3 +148,13 @@ export function speak(text: string, mode: 'now' | 'queue' = 'now') {
 
 /** À appeler à l'ouverture d'un défi : la liste des voix est prête avant la première phrase. */
 export const prepareVoice = loadVoice;
+
+/** Coupe net la voix du coach, y compris les phrases en attente (quitter un exercice ne doit rien laisser parler). */
+export function stopVoice() {
+  if (Platform.OS === 'web') return;
+  try {
+    Speech.stop().catch(() => {});
+  } catch {
+    // idem
+  }
+}

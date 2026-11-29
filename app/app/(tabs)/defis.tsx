@@ -8,7 +8,8 @@ import { CUR_NAMES, OTHER_DEFIS, fmt } from '@/data/content';
 import { useSteps } from '@/hooks/useSteps';
 import { challengeTarget as poseTarget, nextRaise } from '@/coach/challengeTarget';
 import { usePushupCamera } from '@/pose/usePushupCamera';
-import { PushupLive } from '@/pose/PushupLive';
+import { ExerciseLive } from '@/pose/ExerciseLive';
+import { useExerciseCamera } from '@/pose/useExerciseCamera';
 import { FitaiaPoseView } from '../../modules/fitaia-pose';
 import { useEconomy, useGame } from '@/store/useGame';
 import { useDailyCoins, useEco } from '@/store/useEco';
@@ -43,6 +44,12 @@ export default function Defis() {
   // cible du jour : monte toute seule avec les jours réussis ; sans caméra (démonstration) elle reste à 5
   const target = poseTarget(history);
   const cam = usePushupCamera(target);
+  // Missions bonus à la caméra : mêmes règles que les pompes (caméra avant, voix, plein écran) ; réussite = mission validée
+  const squatsDef = OTHER_DEFIS.find((d) => d.id === 'squats');
+  const plankDef = OTHER_DEFIS.find((d) => d.id === 'plank');
+  const squats = useExerciseCamera('squats', squatsDef?.target ?? 20, { onDone: () => completeExtra('squats') });
+  const plank = useExerciseCamera('plank', plankDef?.target ?? 60, { onDone: () => completeExtra('plank') });
+  const extraLive = squats.running ? { cam: squats, title: 'Squats', unit: 'reps' as const, target: squatsDef?.target ?? 20 } : plank.running ? { cam: plank, title: 'Gainage', unit: 'sec' as const, target: plankDef?.target ?? 60 } : null;
 
   const ph = phase === 1;
   const pose = { head: ph ? 176 : 132, shoulder: ph ? 178 : 140, hip: ph ? 190 : 172, elbowX: ph ? 106 : 146, elbowY: ph ? 192 : 172 };
@@ -67,11 +74,14 @@ export default function Defis() {
       <View accessibilityLabel="Défi pompes" style={[styles.pushCard, shadow.lg]}>
         <View style={[styles.cam, { height: camH }]}>
           {live && FitaiaPoseView ? (
-            <PushupLive
-              reps={reps}
+            <ExerciseLive
+              title="Pompes"
+              position={cam.position}
+              onToggleCamera={cam.toggleCamera}
+              reps={cam.count}
               target={target}
-              feedback={feedback}
-              fbKind={fbKind}
+              feedback={cam.feedback}
+              fbKind={cam.fbKind}
               placement={cam.placement}
               lastPose={cam.lastPose}
               onPose={cam.onPose}
@@ -175,11 +185,18 @@ export default function Defis() {
                 actionLabel = 'Valider';
               }
             }
+          } else if (cam.ready) {
+            const ex = d.id === 'plank' ? plank : squats;
+            subText = done ? 'Validé aujourd’hui' : d.sub + ' · caméra avant';
+            if (!done && !running && !squats.running && !plank.running) {
+              action = () => ex.start();
+              actionLabel = 'Commencer';
+            }
           } else {
             subText = d.sub + ' · dans la version App Store';
           }
           return (
-            <View key={d.id} style={[styles.defiRow, i > 0 && { borderTopWidth: 1, borderTopColor: t.line }, d.kind === 'camera' && { opacity: 0.6 }]}>
+            <View key={d.id} style={[styles.defiRow, i > 0 && { borderTopWidth: 1, borderTopColor: t.line }, d.kind === 'camera' && !cam.ready && { opacity: 0.6 }]}>
               <View style={{ flex: 1, gap: 6 }}>
                 <Txt size={15} weight="semibold">{d.name}</Txt>
                 <Txt size={12} color={done ? (t.dark ? LIME : '#3F5600') : t.ink2}>{subText}</Txt>
@@ -229,6 +246,23 @@ export default function Defis() {
           Un jour sans défi ne casse rien : la semaine compte tes jours actifs. Le repos et le sommeil comptent aussi pour ta forme.
         </Txt>
       </Card>
+      {extraLive && FitaiaPoseView ? (
+        <ExerciseLive
+          title={extraLive.title}
+          unit={extraLive.unit}
+          position={extraLive.cam.position}
+          onToggleCamera={extraLive.cam.toggleCamera}
+          reps={extraLive.cam.count}
+          target={extraLive.target}
+          feedback={extraLive.cam.feedback}
+          fbKind={extraLive.cam.fbKind}
+          placement={extraLive.cam.placement}
+          lastPose={extraLive.cam.lastPose}
+          onPose={extraLive.cam.onPose}
+          onError={extraLive.cam.onError}
+          onStop={extraLive.cam.stop}
+        />
+      ) : null}
     </Screen>
   );
 }
