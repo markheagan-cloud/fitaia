@@ -114,6 +114,14 @@ export default function Perso() {
         </View>
       </Card>
 
+      <Press onPress={() => router.push('/progres')} pressScale={0.98} accessibilityLabel="Mes progrès : Parcours FITAIA, régularité, poids, séances" style={[styles.weights, { backgroundColor: t.surf }, shadow.card]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={15} weight="bold">Mes progrès</Txt>
+          <Txt size={12} color={t.ink2}>Parcours FITAIA, régularité, poids, séances, nutrition</Txt>
+        </View>
+        <Txt size={18} weight="bold" color={t.ink2}>›</Txt>
+      </Press>
+
       {/* Évolution : les pesées réellement enregistrées, sans jugement */}
       {body.weights.length > 1 ? (
         <View style={{ gap: 8 }}>

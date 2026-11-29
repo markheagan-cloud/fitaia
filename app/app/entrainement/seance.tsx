@@ -12,6 +12,8 @@ import { V2, font, shadow } from '@/theme/tokens';
 import { useTraining } from '@/store/useTraining';
 import { useGame } from '@/store/useGame';
 import { useCelebrate } from '@/fx/celebrate';
+import { useEco } from '@/store/useEco';
+import { sessionEarnsPoints } from '@/progress/lab';
 import { buzz } from '@/services/haptics';
 import { EQUIPMENT, MUSCLES, exerciseById, type ExKind } from '@/training/exercises';
 import { RECORD_LABEL, fmtDuration, fmtNum, fmtVolume, isSetRecord, parseNum, previousSets, recordsIn, sessionSets, sessionVolume, suggestNext, type WSet } from '@/training/stats';
@@ -278,6 +280,12 @@ export default function Seance() {
     }
     const prs = recordsIn(done, before);
     buzz('success');
+    // Points FITAIA : une séance réelle (2 séries comptées, 5 minutes) = « activité », bornée par jour côté serveur
+    if (sessionEarnsPoints(done)) {
+      void useEco.getState().award('activity_logged', 'session:' + done.id).then((r) => {
+        if (r.points) useGame.getState().say('Séance enregistrée · +' + r.points + ' PF', 'ok');
+      }).catch(() => {});
+    }
     if (prs.length) {
       const first = prs[0];
       useCelebrate.getState().celebrate({
