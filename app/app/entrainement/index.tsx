@@ -15,6 +15,8 @@ import { Btn, StackHead, Tile, longDate, useNow } from '@/training/ui';
 import { SectionTitle } from '@/ui/kit';
 import { Press } from '@/components/Press';
 import { Txt, Display } from '@/components/Txt';
+import { useGame } from '@/store/useGame';
+import { MonthCalendar } from '@/training/calendar';
 
 function SessionCard({ s, before, onPress }: { s: Session; before: Session[]; onPress: () => void }) {
   const t = useTheme();
@@ -47,6 +49,7 @@ function SessionCard({ s, before, onPress }: { s: Session; before: Session[]; on
 
 function RoutineCard({ r, mine, onStart }: { r: Routine; mine: boolean; onStart: () => void }) {
   const t = useTheme();
+  const router = useRouter();
   const [ask, setAsk] = useState(false);
   const sets = r.items.reduce((a, x) => a + x.sets, 0);
   return (
@@ -58,7 +61,18 @@ function RoutineCard({ r, mine, onStart }: { r: Routine; mine: boolean; onStart:
         </View>
         <Btn small label="Commencer" onPress={onStart} a11y={'Commencer le programme ' + r.name} />
       </View>
+      {r.note ? <Txt size={12} weight="semibold" color={t.dark ? V2.lime : '#3F5600'}>{r.note}</Txt> : null}
       <Txt size={12} color={t.ink2} numberOfLines={2}>{r.items.map((x) => exerciseName(x.exId)).join(' · ')}</Txt>
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <Press haptic="none" onPress={() => router.push({ pathname: '/entrainement/programme', params: { id: r.id } })} accessibilityLabel={(mine ? 'Modifier ' : 'Personnaliser ') + r.name}>
+          <Txt size={12} weight="semibold" color={t.ink2}>{mine ? 'Modifier' : 'Personnaliser'}</Txt>
+        </Press>
+        {mine ? (
+          <Press haptic="none" onPress={() => { useTraining.getState().duplicateRoutine(r.id); useGame.getState().say('Programme dupliqué', 'ok'); }} accessibilityLabel={'Dupliquer ' + r.name}>
+            <Txt size={12} weight="semibold" color={t.ink2}>Dupliquer</Txt>
+          </Press>
+        ) : null}
+      </View>
       {mine ? (
         ask ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -125,7 +139,10 @@ export default function Entrainement() {
           <View style={{ flex: 1 }}><Btn tone="ghost" label="Exercices" onPress={() => router.push('/entrainement/exercices')} /></View>
         </View>
 
-        <SectionTitle title="Programmes" hint={routines.length ? routines.length + ' à toi' : 'Enregistre une séance pour créer le tien'} color={t.dark ? V2.lime : '#3F5600'} />
+        <MonthCalendar sessions={sessions} now={now} />
+
+        <SectionTitle title="Programmes" hint={routines.length ? routines.length + ' à toi' : 'Crée le tien ou personnalise un modèle'} color={t.dark ? V2.lime : '#3F5600'} />
+        <Btn tone="ghost" label="+ Créer un programme" onPress={() => router.push('/entrainement/programme')} />
         {all.map((r) => (
           <RoutineCard key={r.id} r={r} mine={routines.some((x) => x.id === r.id)} onStart={() => startWith(r.id)} />
         ))}

@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { V2, font } from '@/theme/tokens';
 import { useTraining } from '@/store/useTraining';
-import { EQUIPMENT, MUSCLES, searchExercises, type Muscle } from '@/training/exercises';
+import { EQUIPMENT, MUSCLES, searchExercises, type Equipment, type Muscle } from '@/training/exercises';
+import { LEVEL_LABEL, levelOf, type Level } from '@/training/guide';
 import { topExercises } from '@/training/stats';
 import { StackHead } from '@/training/ui';
 import { Chip, ChipRow } from '@/ui/kit';
@@ -26,15 +27,17 @@ export default function Exercices() {
   const picking = pick === '1';
   const [q, setQ] = useState('');
   const [muscle, setMuscle] = useState<Muscle | null>(null);
+  const [equip, setEquip] = useState<Equipment | null>(null);
+  const [level, setLevel] = useState<Level | null>(null);
   const sessions = useTraining((s) => s.sessions);
   const activeEx = useTraining((s) => s.active?.exercises);
   const inSession = useMemo(() => (activeEx ?? []).map((x) => x.exId), [activeEx]);
   const times = useMemo(() => new Map(topExercises(sessions, 999).map((x) => [x.exId, x.times])), [sessions]);
   const list = useMemo(() => {
-    const r = searchExercises(q, muscle);
+    const r = searchExercises(q, muscle).filter((x) => (!equip || x.equipment === equip) && (!level || levelOf(x.id) === level));
     // déjà pratiqués d'abord quand on ne cherche rien
     return q ? r : [...r].sort((a, b) => (times.get(b.id) ?? 0) - (times.get(a.id) ?? 0));
-  }, [q, muscle, times]);
+  }, [q, muscle, equip, level, times]);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -54,6 +57,15 @@ export default function Exercices() {
           <Chip small label="Tous" on={!muscle} onPress={() => setMuscle(null)} />
           {(Object.keys(MUSCLES) as Muscle[]).map((m) => (
             <Chip small key={m} label={MUSCLES[m]} on={muscle === m} onPress={() => setMuscle(muscle === m ? null : m)} />
+          ))}
+        </ChipRow>
+        <ChipRow>
+          <Chip small label="Tout matériel" on={!equip} onPress={() => setEquip(null)} />
+          {(Object.keys(EQUIPMENT) as Equipment[]).map((m) => (
+            <Chip small key={m} label={EQUIPMENT[m]} on={equip === m} onPress={() => setEquip(equip === m ? null : m)} />
+          ))}
+          {([1, 2, 3] as Level[]).map((l) => (
+            <Chip small key={'l' + l} label={LEVEL_LABEL[l]} on={level === l} onPress={() => setLevel(level === l ? null : l)} />
           ))}
         </ChipRow>
       </View>
@@ -87,7 +99,7 @@ export default function Exercices() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt size={15} weight="semibold" numberOfLines={1}>{item.name}</Txt>
-                <Txt size={12} color={t.ink2} numberOfLines={1}>{MUSCLES[item.muscle] + ' · ' + EQUIPMENT[item.equipment] + (n ? ' · fait ' + n + ' fois' : '')}</Txt>
+                <Txt size={12} color={t.ink2} numberOfLines={1}>{MUSCLES[item.muscle] + ' · ' + EQUIPMENT[item.equipment] + ' · ' + LEVEL_LABEL[levelOf(item.id)] + (n ? ' · fait ' + n + ' fois' : '')}</Txt>
               </View>
               {picking ? (
                 <Txt size={20} weight="bold" color={already ? t.ink2 : t.dark ? V2.lime : '#3F5600'}>{already ? '✓' : '+'}</Txt>

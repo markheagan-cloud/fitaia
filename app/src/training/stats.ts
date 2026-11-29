@@ -5,10 +5,12 @@
  */
 import { exerciseById, type ExKind, type Muscle } from './exercises';
 
-export type SetType = 'normal' | 'echauffement';
+/** normale, échauffement (hors stats), dégressive (drop set : charge baissée juste après une série, compte comme série de travail). */
+export type SetType = 'normal' | 'echauffement' | 'degressive';
 /** `hint` = valeurs de la dernière fois, affichées en gris : valider une case vide reprend ces valeurs. */
-export type WSet = { id: string; kg: number | null; reps: number | null; sec: number | null; done: boolean; type: SetType; hint?: { kg: number | null; reps: number | null; sec: number | null } };
-export type WExercise = { exId: string; sets: WSet[]; note?: string };
+export type WSet = { id: string; kg: number | null; reps: number | null; sec: number | null; done: boolean; type: SetType; /** Effort ressenti 6 à 10 (facultatif) ; répétitions en réserve = 10 − RPE. */ rpe?: number | null; hint?: { kg: number | null; reps: number | null; sec: number | null } };
+/** `group` : exercices enchaînés en superset (même identifiant) ; `rpe` : colonne RPE affichée. */
+export type WExercise = { exId: string; sets: WSet[]; note?: string; group?: string; rpe?: boolean };
 export type Session = { id: string; name: string; startedAt: number; endedAt: number | null; exercises: WExercise[]; routineId?: string };
 
 const DAY = 86_400_000;
@@ -266,3 +268,43 @@ export function fmtDuration(sec: number): string {
 }
 export const fmtMinutes = (min: number) => (min >= 60 ? Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') : min + ' min');
 export { DAY };
+
+export type Suggestion = { kg: number | null; reps: number | null; why: string };
+
+const STEP: Record<string, number> = { barre: 2.5, machine: 2.5, poulie: 2.5, halteres: 2, kettlebell: 4, poids_corps: 2.5, autre: 2.5 };
+
+/**
+ * Suggestion de progression (double progression) à partir de la dernière séance réelle sur l'exercice :
+ * toutes les séries de travail réussies au même nombre de répétitions ou plus → petite hausse de charge (10 % au plus,
+ * arrondie au pas du matériel : 2,5 kg à la barre, 1 kg entier aux haltères) ; sinon même charge et viser autant de répétitions sur chaque série. Jamais de hausse
+ * automatique sans historique, ni de hausse si la dernière série était notée RPE 10 (à l'échec).
+ */
+export function suggestNext(sessions: Session[], exId: string, kind: ExKind, equipment: string, excludeId?: string): Suggestion | null {
+  const prev = previousSets(sessions, exId, excludeId).filter((s) => s.type === 'normal' && counts(s, kind));
+  if (!prev.length) return null;
+  if (kind === 'duree') {
+    const best = Math.max(...prev.map((s) => s.sec ?? 0));
+    return { kg: null, reps: null, why: 'La dernière fois : ' + fmtDuration(best) + '. Vise ' + fmtDuration(best + 5) + '.' };
+  }
+  const reps = prev.map((s) => s.reps ?? 0);
+  const kgs = prev.map((s) => s.kg ?? 0);
+  const top = Math.max(...kgs);
+  const target = reps[0];
+  const sameLoad = kgs.every((k) => k === top);
+  const allHit = sameLoad && reps.every((r) => r >= target) && prev.length >= 2;
+  const maxed = prev.some((s) => (s.rpe ?? 0) >= 10);
+  if (kind === 'poids_corps' && top === 0) {
+    return allHit && !maxed
+      ? { kg: null, reps: target + 1, why: 'Toutes tes séries à ' + target + ' reps la dernière fois : vise ' + (target + 1) + '.' }
+      : { kg: null, reps: target, why: 'Vise ' + target + ' reps sur chaque série, comme ta première série de la dernière fois.' };
+  }
+  if (allHit && !maxed) {
+    // haltères et kettlebells existent par kilos entiers : on arrondit au kilo
+    const whole = equipment === 'halteres' || equipment === 'kettlebell';
+    const raw = Math.min(STEP[equipment] ?? 2.5, top * 0.1);
+    const inc = whole ? Math.max(1, Math.round(raw)) : Math.max(0.5, Math.round(raw * 2) / 2);
+    const kg = round1(top + inc);
+    return { kg, reps: target, why: 'Toutes tes séries à ' + fmtNum(top) + ' kg × ' + target + ' réussies : essaie ' + fmtNum(kg) + ' kg.' };
+  }
+  return { kg: top, reps: target, why: maxed ? 'Dernière série à l’échec : garde ' + fmtNum(top) + ' kg et vise ' + target + ' reps propres.' : 'Garde ' + fmtNum(top) + ' kg et vise ' + target + ' reps sur chaque série.' };
+}

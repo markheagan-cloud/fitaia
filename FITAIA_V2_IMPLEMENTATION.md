@@ -34,9 +34,9 @@ Point de départ vérifié : `tsc` sans erreur, 42 suites de tests OK.
 | 01 Aujourd'hui | Accueil (perso, anneaux, calories, coach, montre) | — | Moments de la journée, eau, sommeil, récupération, missions, séance du jour, semaine, conseil, repos, ordre des modules | **Lot 1 fait (navigateur)** |
 | 02 Nutrition | Scanner, code-barres, recherche, manuel | Correction des portions par aliment | Favoris, doublon, repas perso, fibres, calendrier, moyennes, export, hors ligne | Lot 2 |
 | 03 Recettes | 28 recettes, cuisine, frigo | Portions, macros auto | Planificateur 7 jours, liste de courses, « Je la mange » | Lot 2 |
-| 04 Musculation | Carnet complet de base | Instructions, alternatives | 150 exercices, RPE/RIR, superset, drop set, création de routine, calendrier | Lot 2 |
+| 04 Musculation | Carnet complet de base | — | Démonstrations visuelles (assets licenciés à trouver), 150 exercices (106 aujourd'hui) | **Lot 2a fait (navigateur)** |
 | 05 Caméra | Pompes, squats, gainage | Test iPhone | Fentes, jumping jacks, etc. (chaque exercice testé) | Lot 3 |
-| 06 Programmes adaptatifs | 4 programmes fixes | — | Générateur, cycles, adaptation | Lot 2–3 |
+| 06 Programmes adaptatifs | 10 programmes types + éditeur + suggestions de charge | — | Générateur selon objectif/jours/matériel, cycles, semaine allégée | Lot 3 |
 | 07 Cardio/GPS | — | — | Tout (Mark avait retiré le running club le 27/11 : à confirmer) | Lot 5 |
 | 08 Santé/récup | Santé lecture, pas | — | Sommeil (fait au lot 1), ressenti (fait), mobilité, respiration | Lot 1 partiel, lot 5 |
 | 09 Avatar | 2D caricature + tenues | — | Voir note avatar ci-dessus | Décision Mark |
@@ -67,3 +67,19 @@ Point de départ vérifié : `tsc` sans erreur, 42 suites de tests OK.
 | DS | Composants Fit* : FitButton, FitBottomSheet, FitSegmentedControl, FitScale, FitField, FitEmptyState, FitSkeleton, FitSource + alias des existants | Fait | `src/ui/fit.tsx` | tsc, lint | Mêmes tokens V2 |
 
 Dépendances externes : aucune nouvelle. Blocages : test iPhone (build TestFlight). Prochaine action : lot 2 (nutrition + entraînement).
+
+## Lot 2a — Musculation (branche `fitaia-2/lot-2a-musculation`, empilée sur le lot 1)
+
+| Module | Fonctionnalité | Statut | Fichiers | Tests | Résultat |
+|---|---|---|---|---|---|
+| 04 | Bibliothèque : 68 → **106 exercices** (fentes arrière, jumping jacks, mountain climbers, montées de genoux, squats sautés, dips sur banc… = aussi les mouvements caméra visés au module 05) | Fait | `src/training/exercises.ts` | `tests/training-guide.test.ts` | Objectif 150 non atteint : chaque ajout demande une fiche vérifiée, pas de remplissage |
+| 04 | **Fiche technique** pour chaque exercice : niveau, mise en place, exécution, erreurs à éviter, mention prudente | Fait, navigateur | `src/training/guide.ts`, `src/training/GuideCard.tsx` | test : 106/106 fiches complètes | Démonstrations **visuelles** absentes (aucune image plutôt qu'une image fausse) |
+| 04 | Recherche par muscle, **matériel** et **niveau** | Fait, navigateur | `app/entrainement/exercices.tsx` | Playwright | |
+| 04/06 | **Alternatives** (même muscle, polyarticulaire ↔ polyarticulaire, autre matériel) et **remplacement pendant la séance** | Fait, navigateur | `guide.ts`, `useTraining.replaceExercise` | test (squat goblet → presse, hack squat, squat…) | |
+| 04 | **Séries dégressives** (drop sets), **supersets** (pas de repos entre exercices liés), **RPE** facultatif (répétitions en réserve = 10 − RPE) | Fait, navigateur | `stats.ts`, `useTraining.ts`, `seance.tsx` | Playwright | |
+| 04/06 | **Suggestion de progression** (double progression : +2,5 kg barre, +1 kg entier haltères, 10 % max ; pas de hausse après une série à l'échec ni sans historique) | Fait, navigateur | `stats.suggestNext` | 8 vérifications | Vu en vrai : 16 kg × 12 réussis → « essaie 18 kg » |
+| 04 | **Créer un programme de zéro**, modifier, **dupliquer**, personnaliser un modèle FITAIA (copie) | Fait, navigateur | `app/entrainement/programme.tsx` | Playwright : gardé après rechargement | |
+| 04 | Programmes types : Full body, Poussée/Tirage/Jambes, **Haut/Bas du corps, Force 5×5, Poids du corps, Express 20 min (supersets), Reprise en douceur** | Fait | `exercises.ts` | test | |
+| 04 | **Calendrier des séances** (mois, jours marqués, ouvre le résumé) | Fait, navigateur | `src/training/calendar.tsx` | Playwright | |
+
+Non fait dans ce lot (reste au module 04) : chronomètre d'exercice intégré aux séries « durée », partage d'une séance (lot Communauté), images de démonstration.

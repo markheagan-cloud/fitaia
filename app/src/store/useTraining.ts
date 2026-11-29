@@ -8,7 +8,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { STARTER_ROUTINES, exerciseById } from '@/training/exercises';
 import { counts, previousSets, type Session, type SetType, type WSet } from '@/training/stats';
 
-export type Routine = { id: string; name: string; items: { exId: string; sets: number; reps?: number }[]; createdAt: number };
+export type RoutineItem = { exId: string; sets: number; reps?: number; group?: string };
+export type Routine = { id: string; name: string; items: RoutineItem[]; createdAt: number; note?: string };
 
 type TrainingState = {
   active: Session | null;
@@ -35,6 +36,14 @@ type TrainingState = {
   discard: () => void;
   deleteSession: (id: string) => void;
   saveRoutine: (name: string, fromSessionId: string) => Routine | null;
+  /** Crée ou remplace un programme écrit à la main (création de zéro, modification). */
+  upsertRoutine: (r: { id?: string; name: string; items: RoutineItem[]; note?: string }) => Routine | null;
+  duplicateRoutine: (id: string) => Routine | null;
+  /** Remplace un exercice de la séance en cours par une alternative (séries gardées, valeurs remises à zéro). */
+  replaceExercise: (i: number, exId: string) => void;
+  /** Lie l'exercice i au suivant en superset (ou l'en détache). */
+  toggleSuperset: (i: number) => void;
+  toggleRpe: (i: number) => void;
   deleteRoutine: (id: string) => void;
   setRestSec: (s: number) => void;
   startRest: (sec?: number) => void;
@@ -62,7 +71,7 @@ function mutate(get: () => TrainingState, set: (p: Partial<TrainingState>) => vo
   if (a) set({ active: f(a) });
 }
 
-const allRoutines = (mine: Routine[]) => [...mine, ...STARTER_ROUTINES.map((r) => ({ id: r.id, name: r.name, items: r.items, createdAt: 0 }))];
+const allRoutines = (mine: Routine[]) => [...mine, ...STARTER_ROUTINES.map((r) => ({ id: r.id, name: r.name, items: r.items, createdAt: 0, note: r.sub }))];
 export const findRoutine = (mine: Routine[], id: string) => allRoutines(mine).find((r) => r.id === id);
 
 export const useTraining = create<TrainingState>()(
@@ -87,7 +96,7 @@ export const useTraining = create<TrainingState>()(
             startedAt: Date.now(),
             endedAt: null,
             routineId: r?.id,
-            exercises: (r?.items ?? []).filter((x) => exerciseById(x.exId)).map((x) => ({ exId: x.exId, sets: seededSets(sessions, x.exId, x.sets, x.reps) })),
+            exercises: (r?.items ?? []).filter((x) => exerciseById(x.exId)).map((x) => ({ exId: x.exId, sets: seededSets(sessions, x.exId, x.sets, x.reps), ...(x.group ? { group: x.group } : {}) })),
           },
           restEnd: null,
         });
@@ -126,12 +135,15 @@ export const useTraining = create<TrainingState>()(
         const filled = next ? { kg: st.kg ?? st.hint?.kg ?? null, reps: st.reps ?? st.hint?.reps ?? null, sec: st.sec ?? st.hint?.sec ?? null } : {};
         if (next && ex && !counts({ ...st, ...filled, done: true }, ex.kind)) return false;
         get().updateSet(i, j, { ...filled, done: next });
-        if (next && get().restSec > 0) get().startRest();
+        // superset : pas de repos entre les exercices enchaînés, seulement après le dernier du groupe
+        const g = a.exercises[i].group;
+        const chained = !!g && a.exercises[i + 1]?.group === g;
+        if (next && get().restSec > 0 && !chained) get().startRest();
         return next;
       },
       cycleType: (i, j) => {
         const st = get().active?.exercises[i]?.sets[j];
-        if (st) get().updateSet(i, j, { type: st.type === 'normal' ? 'echauffement' : 'normal' });
+        if (st) get().updateSet(i, j, { type: st.type === 'normal' ? 'echauffement' : st.type === 'echauffement' ? 'degressive' : 'normal' });
       },
       setNote: (i, note) => mutate(get, set, (s) => ({ ...s, exercises: s.exercises.map((x, k) => (k === i ? { ...x, note: note.slice(0, 200) } : x)) })),
       finish: (now = Date.now()) => {
@@ -154,11 +166,50 @@ export const useTraining = create<TrainingState>()(
           id: uid('r'),
           name: name.trim().slice(0, 40) || s.name,
           createdAt: Date.now(),
-          items: s.exercises.map((x) => ({ exId: x.exId, sets: x.sets.filter((st) => st.type !== 'echauffement').length || x.sets.length })),
+          items: s.exercises.map((x) => ({ exId: x.exId, sets: x.sets.filter((st) => st.type !== 'echauffement').length || x.sets.length, ...(x.group ? { group: x.group } : {}) })),
         };
         set({ routines: [r, ...get().routines] });
         return r;
       },
+      upsertRoutine: (r) => {
+        const items = r.items.filter((x) => exerciseById(x.exId)).map((x) => ({ ...x, sets: Math.max(1, Math.min(10, Math.round(x.sets))), ...(x.reps ? { reps: Math.max(1, Math.min(100, Math.round(x.reps))) } : {}) }));
+        if (!items.length) return null;
+        const old = r.id ? get().routines.find((x) => x.id === r.id) : undefined;
+        const next: Routine = { id: old?.id ?? uid('r'), name: r.name.trim().slice(0, 40) || 'Mon programme', items, createdAt: old?.createdAt ?? Date.now(), ...(r.note ? { note: r.note.slice(0, 300) } : {}) };
+        set({ routines: old ? get().routines.map((x) => (x.id === old.id ? next : x)) : [next, ...get().routines] });
+        return next;
+      },
+      duplicateRoutine: (id) => {
+        const src = findRoutine(get().routines, id);
+        if (!src) return null;
+        const copy: Routine = { id: uid('r'), name: (src.name + ' (copie)').slice(0, 40), items: src.items.map((x) => ({ ...x })), createdAt: Date.now() };
+        set({ routines: [copy, ...get().routines] });
+        return copy;
+      },
+      replaceExercise: (i, exId) =>
+        mutate(get, set, (s) => ({
+          ...s,
+          exercises: s.exercises.map((x, k) => (k === i ? { ...x, exId, sets: seededSets(get().sessions, exId, x.sets.filter((st) => st.type !== 'echauffement').length || 3) } : x)),
+        })),
+      toggleSuperset: (i) =>
+        mutate(get, set, (s) => {
+          const a = s.exercises[i];
+          const b = s.exercises[i + 1];
+          if (!a || !b) return s;
+          const linked = !!a.group && a.group === b.group;
+          const ex = s.exercises.map((x) => ({ ...x }));
+          if (linked) {
+            // détache le suivant (et ceux d'après) du groupe
+            for (let k = i + 1; k < ex.length && ex[k].group === a.group; k++) delete ex[k].group;
+            if (!ex.some((x, k) => k !== i && x.group === a.group)) delete ex[i].group;
+          } else {
+            const g = a.group ?? uid('g');
+            ex[i].group = g;
+            ex[i + 1].group = g;
+          }
+          return { ...s, exercises: ex };
+        }),
+      toggleRpe: (i) => mutate(get, set, (s) => ({ ...s, exercises: s.exercises.map((x, k) => (k === i ? { ...x, rpe: !x.rpe } : x)) })),
       deleteRoutine: (id) => set({ routines: get().routines.filter((r) => r.id !== id) }),
       setRestSec: (s) => set({ restSec: Math.max(0, Math.min(600, s)) }),
       startRest: (sec) => {
