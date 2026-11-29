@@ -59,10 +59,10 @@ export class CoachPacer {
     this.last = ts;
   }
   /** Phrase de relance si la personne est bien placée et que rien n'a été dit depuis un moment. */
-  idle(ts: number, ready: boolean, count: number, target: number): string | undefined {
+  idle(ts: number, ready: boolean, count: number, target: number, goPhrase: string = PHRASES.go): string | undefined {
     if (!ready || ts - this.last < GUIDE.idleMs) return undefined;
     this.last = ts;
-    if (count <= 0) return PHRASES.go;
+    if (count <= 0) return goPhrase;
     const left = target - count;
     return left === 1 ? 'Encore une, tu y es presque.' : 'Continue, encore ' + left + '.';
   }
@@ -72,17 +72,27 @@ type Missing = keyof Pick<typeof PHRASES, 'legs' | 'arms' | 'torso' | 'edge'>;
 
 const ok = (q: Pt) => q.c >= THRESH.minConfidence;
 
-/** Ce qui empêche de compter, ou null si tout le corps utile est visible. */
-export function whatIsMissing(p: Pose): Missing | null {
+export type Exercise = 'pushups' | 'squats' | 'plank';
+
+/** Phrase dite quand la personne devient bien placée, selon l'exercice. */
+export const READY_PHRASE: Record<Exercise, string> = {
+  pushups: PHRASES.ready,
+  squats: 'C’est bon, je te vois en entier. Descends, cuisses parallèles au sol, puis remonte.',
+  plank: 'C’est bon, je te vois en entier. Mets-toi en gainage, corps bien droit. Le chrono part tout seul.',
+};
+
+/** Ce qui empêche de compter, ou null si tout le corps utile à cet exercice est visible. */
+export function whatIsMissing(p: Pose, ex: Exercise = 'pushups'): Missing | null {
   if (!ok(p.shoulder) || !ok(p.hip)) return 'torso';
-  if (!ok(p.elbow) || !ok(p.wrist)) return 'arms';
-  if (!ok(p.ankle) && !ok(p.knee)) return 'legs';
+  if (ex === 'pushups' && (!ok(p.elbow) || !ok(p.wrist))) return 'arms';
+  if (ex === 'squats' ? !ok(p.ankle) || !ok(p.knee) : !ok(p.ankle) && !ok(p.knee)) return 'legs';
   const seen = [p.shoulder, p.elbow, p.wrist, p.hip, p.knee, p.ankle].filter(ok);
   if (seen.some((q) => q.x < GUIDE.edge || q.x > 1 - GUIDE.edge || q.y < GUIDE.edge || q.y > 1 - GUIDE.edge)) return 'edge';
   return null;
 }
 
 export class PlacementGuide {
+  constructor(private ex: Exercise = 'pushups') {}
   status: GuideStatus = 'searching';
   private startTs: number | null = null;
   private lastSeenFull: number | null = null;
@@ -127,7 +137,7 @@ export class PlacementGuide {
   update(f: GuideFrame): GuideOutput {
     const ts = f.ts;
     if (this.startTs == null) this.startTs = ts;
-    const missing = f.found && f.pose ? whatIsMissing(f.pose) : null;
+    const missing = f.found && f.pose ? whatIsMissing(f.pose, this.ex) : null;
     const full = f.found && !!f.pose && missing == null;
     if (f.found) this.lastFound = ts;
 
@@ -154,7 +164,7 @@ export class PlacementGuide {
         out.beep = true;
         // la phrase « c'est bon » passe toujours, même juste après une autre consigne
         this.lastSaid = null;
-        return this.show(out, PHRASES.ready, 'good', ts);
+        return this.show(out, READY_PHRASE[this.ex], 'good', ts);
       }
       return out;
     }
